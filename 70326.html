@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>濾紙實驗：分離混合物的科學</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Noto Sans TC 與 Inter 字體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans TC', 'Inter', sans-serif;
+      background-color: #f0f4f8;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+
+    /* 簡報頁面過渡動畫 */
+    .slide {
+      display: none;
+      opacity: 0;
+      transform: translateY(12px) scale(0.99);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+    .slide.active {
+      display: flex;
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    /* SVG 高亮脈衝效果 */
+    @keyframes pulseGlow {
+      0%, 100% { filter: drop-shadow(0 0 6px rgba(14, 165, 233, 0.7)); }
+      50% { filter: drop-shadow(0 0 14px rgba(14, 165, 233, 1)); }
+    }
+    .svg-highlight {
+      stroke: #0284c7 !important;
+      stroke-width: 3.5 !important;
+      animation: pulseGlow 1.5s infinite;
+      transition: all 0.3s ease;
+    }
+    .svg-dim {
+      opacity: 0.35;
+      transition: opacity 0.3s ease;
+    }
+
+    /* 自訂滑桿樣式 */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #0d9488;
+      cursor: pointer;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    /* 色層分析失敗擴散動畫 */
+    @keyframes dyeBleed {
+      0% { transform: scale(1); opacity: 0.9; }
+      100% { transform: scale(6.5); opacity: 0.25; }
+    }
+    .bleed-anim {
+      transform-origin: center;
+      animation: dyeBleed 2.5s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between bg-gradient-to-br from-slate-100 via-sky-50 to-teal-50 select-none">
+
+  <!-- 頂部簡報資訊列 -->
+  <header class="w-full max-w-6xl mx-auto px-4 sm:px-6 pt-4 pb-2 flex items-center justify-between">
+    <div class="flex items-center gap-2 text-slate-700 font-bold text-sm sm:text-base">
+      <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-600 to-teal-500 text-white flex items-center justify-center shadow-sm">
+        🧪
+      </span>
+      <span class="hidden sm:inline">濾紙實驗：分離混合物的科學</span>
+      <span class="sm:hidden">濾紙實驗簡報</span>
+    </div>
+    <div class="flex items-center gap-3">
+      <span id="slideCounter" class="text-xs sm:text-sm font-semibold text-slate-500 bg-white/80 backdrop-blur px-3 py-1.5 rounded-full shadow-sm border border-slate-200">
+        1 / 6
+      </span>
+      <button onclick="toggleFullScreen()" title="切換全螢幕" class="p-2 rounded-xl bg-white/80 hover:bg-white text-slate-600 hover:text-sky-600 shadow-sm border border-slate-200 transition">
+        <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- 主簡報容器 -->
+  <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-2 flex items-center justify-center">
+    <div class="w-full min-h-[540px] sm:min-h-[560px] bg-white rounded-3xl shadow-xl border border-slate-200/80 p-6 sm:p-10 flex flex-col justify-center relative overflow-hidden">
+
+      <!-- ==================== Slide 1: 封面頁 ==================== -->
+      <section class="slide active flex-col md:flex-row items-center justify-between gap-8 h-full" data-slide="0">
+        <div class="flex-1 space-y-5 text-center md:text-left">
+          <span class="inline-block px-4 py-1.5 rounded-full bg-teal-50 text-teal-700 font-bold text-xs sm:text-sm border border-teal-200 tracking-wide">
+            國高中自然與化學 互動教學
+          </span>
+          <h1 class="text-3xl sm:text-5xl font-black text-slate-800 leading-tight tracking-tight">
+            濾紙實驗：<br>
+            <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-600 to-teal-500">
+              分離混合物的科學
+            </span>
+          </h1>
+          <p class="text-base sm:text-lg text-slate-600 font-medium leading-relaxed">
+            濾紙色層分析 &amp; 過濾實驗 互動教學簡報<br>
+            透過原理模擬與步驟圖解，輕鬆掌握物質分離的核心概念。
+          </p>
+          <div class="pt-3 flex flex-wrap gap-3 justify-center md:justify-start">
+            <button onclick="goToSlide(1)" class="px-7 py-3.5 rounded-2xl bg-gradient-to-r from-sky-600 to-teal-500 hover:from-sky-700 hover:to-teal-600 text-white font-bold text-base shadow-lg shadow-sky-200 hover:shadow-xl transition transform hover:-translate-y-0.5 flex items-center gap-2">
+              開始簡報
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+              </svg>
+            </button>
+          </div>
+          <p class="text-xs text-slate-400 pt-1">提示：可使用鍵盤 ← / → 左右方向鍵切換頁面</p>
+        </div>
+
+        <!-- 清新實驗室 SVG 插畫 -->
+        <div class="flex-1 flex justify-center items-center w-full max-w-sm sm:max-w-md">
+          <svg viewBox="0 0 360 300" class="w-full h-auto drop-shadow-sm">
+            <!-- 背景裝飾圓 -->
+            <circle cx="180" cy="150" r="120" fill="#e0f2fe" opacity="0.65"/>
+            <circle cx="240" cy="90" r="36" fill="#ccfbf1" opacity="0.8"/>
+            <circle cx="90" cy="210" r="24" fill="#bae6fd" opacity="0.7"/>
+
+            <!-- 左側：燒杯與色層分析濾紙 -->
+            <g transform="translate(55, 70)">
+              <!-- 燒杯液體 -->
+              <rect x="14" y="138" width="92" height="32" rx="4" fill="#bae6fd" opacity="0.8"/>
+              <!-- 燒杯輪廓 -->
+              <path d="M10 40 L10 165 Q10 175 20 175 L100 175 Q110 175 110 165 L110 40" fill="none" stroke="#334155" stroke-width="4" stroke-linecap="round"/>
+              <line x1="4" y1="40" x2="116" y2="40" stroke="#334155" stroke-width="4" stroke-linecap="round"/>
+              <!-- 懸掛玻棒 -->
+              <rect x="0" y="25" width="120" height="8" rx="4" fill="#64748b"/>
+              <!-- 濾紙條 -->
+              <rect x="42" y="33" width="36" height="120" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+              <!-- 分離色帶 -->
+              <ellipse cx="60" cy="122" rx="9" ry="4" fill="#1e293b" opacity="0.75"/>
+              <ellipse cx="60" cy="98" rx="11" ry="6" fill="#f43f5e" opacity="0.8"/>
+              <ellipse cx="60" cy="76" rx="12" ry="7" fill="#eab308" opacity="0.85"/>
+              <ellipse cx="60" cy="54" rx="13" ry="8" fill="#0ea5e9" opacity="0.85"/>
+            </g>
+
+            <!-- 右側：漏斗過濾 -->
+            <g transform="translate(190, 60)">
+              <!-- 錐形瓶 -->
+              <path d="M55 120 L25 180 Q22 188 32 188 L108 188 Q118 188 115 180 L85 120 Z" fill="#e0f2fe" stroke="#334155" stroke-width="4" stroke-linejoin="round"/>
+              <!-- 漏斗 -->
+              <path d="M25 45 L115 45 L77 105 L77 135 L63 135 L63 105 Z" fill="#f8fafc" stroke="#334155" stroke-width="4" stroke-linejoin="round"/>
+              <!-- 折疊濾紙 -->
+              <path d="M32 45 L70 102 L108 45 Z" fill="#ffffff" stroke="#0d9488" stroke-width="2.5" stroke-dasharray="4 2"/>
+              <!-- 水滴 -->
+              <circle cx="70" cy="150" r="4.5" fill="#0284c7"/>
+              <circle cx="70" cy="168" r="3.5" fill="#0284c7" opacity="0.6"/>
+              <!-- 玻璃棒 -->
+              <line x1="125" y1="15" x2="65" y2="75" stroke="#38bdf8" stroke-width="5" stroke-linecap="round"/>
+            </g>
+          </svg>
+        </div>
+      </section>
+
+      <!-- ==================== Slide 2: 實驗總覽頁 ==================== -->
+      <section class="slide flex-col justify-center gap-6 h-full" data-slide="1">
+        <div class="text-center space-y-2">
+          <h2 class="text-2xl sm:text-3xl font-black text-slate-800">兩大常見濾紙實驗比較</h2>
+          <p class="text-slate-500 text-sm sm:text-base">點擊下方卡片可高亮重點，或直接跳轉至對應教學單元</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-2">
+          <!-- 卡片 1: 濾紙色層分析 -->
+          <div onclick="highlightOverview(this)" class="overview-card cursor-pointer rounded-3xl p-6 bg-gradient-to-b from-sky-50 to-white border-2 border-sky-200 hover:border-sky-500 shadow-sm hover:shadow-lg transition duration-300 flex flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="px-3 py-1 rounded-full bg-sky-100 text-sky-700 font-bold text-xs">化學性質 / 吸附差異</span>
+                <span class="text-3xl">🎨</span>
+              </div>
+              <h3 class="text-xl font-black text-slate-800">濾紙色層分析</h3>
+              <p class="text-slate-600 text-sm leading-relaxed">
+                利用不同色素對<strong>濾紙的附著力</strong>與對<strong>溶劑的溶解度</strong>差異，將混合色素分離成清晰色帶。
+              </p>
+              <ul class="text-sm text-slate-700 space-y-2 pt-2 border-t border-sky-100">
+                <li class="flex items-start gap-2"><span class="text-sky-500 font-bold">•</span> <strong>分離對象：</strong>可溶性混合色素（如水性筆、食用色素）</li>
+                <li class="flex items-start gap-2"><span class="text-sky-500 font-bold">•</span> <strong>關鍵條件：</strong>色素起點<strong>不可</strong>浸入溶劑液面下</li>
+              </ul>
+            </div>
+            <div class="flex gap-2 pt-2">
+              <button onclick="event.stopPropagation(); goToSlide(2)" class="flex-1 py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm transition">
+                原理篇 →
+              </button>
+              <button onclick="event.stopPropagation(); goToSlide(3)" class="flex-1 py-2.5 px-4 rounded-xl bg-white hover:bg-sky-50 text-sky-700 border border-sky-300 font-bold text-sm transition">
+                互動模擬器 →
+              </button>
+            </div>
+          </div>
+
+          <!-- 卡片 2: 過濾實驗 -->
+          <div onclick="highlightOverview(this)" class="overview-card cursor-pointer rounded-3xl p-6 bg-gradient-to-b from-teal-50 to-white border-2 border-teal-200 hover:border-teal-500 shadow-sm hover:shadow-lg transition duration-300 flex flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="px-3 py-1 rounded-full bg-teal-100 text-teal-700 font-bold text-xs">物理性質 / 顆粒大小</span>
+                <span class="text-3xl">💧</span>
+              </div>
+              <h3 class="text-xl font-black text-slate-800">過濾實驗</h3>
+              <p class="text-slate-600 text-sm leading-relaxed">
+                利用濾紙上微小的孔隙，將<strong>不溶於水</strong>的固體雜質（如泥沙、碳酸鈣）從液體中攔截分離出來。
+              </p>
+              <ul class="text-sm text-slate-700 space-y-2 pt-2 border-t border-teal-100">
+                <li class="flex items-start gap-2"><span class="text-teal-500 font-bold">•</span> <strong>分離對象：</strong>固體＋液體混合物（如泥水、粗鹽水）</li>
+                <li class="flex items-start gap-2"><span class="text-teal-500 font-bold">•</span> <strong>關鍵條件：</strong>玻璃棒引流、漏斗頸貼壁、液面不超過濾紙</li>
+              </ul>
+            </div>
+            <div class="flex gap-2 pt-2">
+              <button onclick="event.stopPropagation(); goToSlide(4)" class="w-full py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm transition">
+                查看 4 大標準操作步驟 →
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== Slide 3: 濾紙色層分析 — 原理篇 ==================== -->
+      <section class="slide flex-col justify-center gap-6 h-full" data-slide="2">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <span class="text-xs font-bold text-sky-600 uppercase tracking-wider">Chromatography Principle</span>
+            <h2 class="text-2xl sm:text-3xl font-black text-slate-800">濾紙色層分析 — 核心原理</h2>
+          </div>
+          <div class="flex gap-2 text-xs font-bold">
+            <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700">固定相：濾紙</span>
+            <span class="px-3 py-1 rounded-full bg-sky-100 text-sky-700">流動相：溶劑（水/酒精）</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+          <!-- 左側：概念說明與互動滑桿 -->
+          <div class="space-y-5">
+            <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+              當溶劑因<strong>毛細現象</strong>沿著濾紙往上爬時，色素就像在參加「拔河比賽」：一方面想被溶劑帶著走（<strong>溶解度</strong>），一方面被濾紙拉住不放（<strong>附著力</strong>）。
+            </p>
+
+            <!-- 滑桿 1: 附著力 -->
+            <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2">
+              <div class="flex justify-between items-center text-sm font-bold">
+                <span class="text-slate-700">🧲 對濾紙的附著力（固定相）</span>
+                <span id="adhesionVal" class="text-rose-600 bg-rose-50 px-2.5 py-0.5 rounded-lg">50</span>
+              </div>
+              <input id="adhesionSlider" type="range" min="10" max="100" value="50" class="w-full" oninput="updatePrincipleDemo()">
+              <div class="flex justify-between text-xs text-slate-400">
+                <span>弱（容易放手）</span>
+                <span>強（緊緊抓牢）</span>
+              </div>
+            </div>
+
+            <!-- 滑桿 2: 溶解度 -->
+            <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2">
+              <div class="flex justify-between items-center text-sm font-bold">
+                <span class="text-slate-700">💧 對溶劑的溶解度（流動相）</span>
+                <span id="solubilityVal" class="text-sky-600 bg-sky-50 px-2.5 py-0.5 rounded-lg">50</span>
+              </div>
+              <input id="solubilitySlider" type="range" min="10" max="100" value="50" class="w-full" oninput="updatePrincipleDemo()">
+              <div class="flex justify-between text-xs text-slate-400">
+                <span>小（不愛跟著水跑）</span>
+                <span>大（超愛跟著水跑）</span>
+              </div>
+            </div>
+
+            <!-- 即時結果提示卡 -->
+            <div id="principleFeedback" class="p-4 rounded-2xl bg-sky-50 border border-sky-200 text-sm font-semibold text-sky-900">
+              結果：兩股力量相當，色素停留在<strong>中間位置</strong>（中等速度）。
+            </div>
+          </div>
+
+          <!-- 右側：動態濾紙條視覺化 -->
+          <div class="flex flex-col items-center justify-center bg-slate-50 rounded-3xl p-6 border border-slate-200">
+            <div class="relative w-32 h-72 bg-white border-2 border-slate-300 rounded-lg shadow-inner overflow-hidden">
+              <!-- 溶劑前緣線 -->
+              <div class="absolute top-6 left-0 right-0 border-t-2 border-dashed border-sky-400">
+                <span class="absolute -top-5 right-1 text-[10px] font-bold text-sky-500">溶劑前緣</span>
+              </div>
+              <!-- 淺藍溶劑背景 -->
+              <div class="absolute top-6 bottom-0 left-0 right-0 bg-sky-100/40 pointer-events-none"></div>
+              <!-- 基準起點線 -->
+              <div class="absolute bottom-8 left-0 right-0 border-t-2 border-slate-400">
+                <span class="absolute top-1 left-1 text-[10px] font-bold text-slate-500">起點線</span>
+              </div>
+              <!-- 移動的色素點 -->
+              <div id="demoDyeDot" class="absolute left-1/2 -translate-x-1/2 w-10 h-6 rounded-full bg-gradient-to-r from-teal-500 to-sky-500 shadow-md transition-all duration-300" style="bottom: 118px;"></div>
+            </div>
+            <div class="mt-3 text-xs font-bold text-slate-500">
+              預估相對高度：<span id="heightPercent" class="text-teal-600 text-sm">50%</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== Slide 4: 濾紙色層分析 — 互動模擬器 ==================== -->
+      <section class="slide flex-col justify-center gap-5 h-full" data-slide="3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <span class="text-xs font-bold text-teal-600 uppercase tracking-wider">Virtual Lab</span>
+            <h2 class="text-2xl sm:text-3xl font-black text-slate-800">濾紙色層分析 — 互動模擬器</h2>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-500">選擇樣本與起點位置，親自觀察成功分離與失敗擴散的差異！</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <!-- 左側控制面板 -->
+          <div class="lg:col-span-5 space-y-4">
+            <!-- 選擇樣本 -->
+            <div class="space-y-2">
+              <label class="block text-sm font-bold text-slate-700">1. 選擇色素樣本：</label>
+              <div class="grid grid-cols-1 gap-2">
+                <button type="button" onclick="selectSample('black')" id="btnSampleBlack" class="sample-btn p-3 rounded-xl border-2 border-sky-500 bg-sky-50 text-left text-sm font-bold text-slate-800 flex items-center gap-3 transition">
+                  <span class="w-4 h-4 rounded-full bg-slate-900"></span> 黑色水性筆
+                </button>
+                <button type="button" onclick="selectSample('green')" id="btnSampleGreen" class="sample-btn p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 text-left text-sm font-bold text-slate-800 flex items-center gap-3 transition">
+                  <span class="w-4 h-4 rounded-full bg-emerald-600"></span> 綠色食用色素
+                </button>
+                <button type="button" onclick="selectSample('purple')" id="btnSamplePurple" class="sample-btn p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 text-left text-sm font-bold text-slate-800 flex items-center gap-3 transition">
+                  <span class="w-4 h-4 rounded-full bg-fuchsia-700"></span> 紫紅色混合色素
+                </button>
+              </div>
+            </div>
+
+            <!-- 選擇起點高度 -->
+            <div class="space-y-2">
+              <label class="block text-sm font-bold text-slate-700">2. 起點位置是否高於液面？</label>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="selectStartPos('above')" id="btnPosAbove" class="pos-btn py-2.5 px-3 rounded-xl border-2 border-teal-500 bg-teal-50 text-teal-800 font-bold text-xs sm:text-sm transition">
+                  ✅ 高於液面（正確）
+                </button>
+                <button type="button" onclick="selectStartPos('below')" id="btnPosBelow" class="pos-btn py-2.5 px-3 rounded-xl border-2 border-slate-200 bg-white hover:border-rose-300 text-slate-600 font-bold text-xs sm:text-sm transition">
+                  ❌ 泡進水裡（錯誤）
+                </button>
+              </div>
+            </div>
+
+            <!-- 操作按鈕 -->
+            <div class="flex gap-2 pt-2">
+              <button type="button" onclick="runChromatographySim()" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-sky-600 to-teal-500 hover:from-sky-700 hover:to-teal-600 text-white font-bold shadow-md transition">
+                ▶ 開始實驗
+              </button>
+              <button type="button" onclick="resetChromatographySim()" class="py-3 px-4 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold transition">
+                重設
+              </button>
+            </div>
+
+            <!-- 結果訊息框 -->
+            <div id="simStatusBox" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-600 leading-relaxed min-h-[68px]">
+              準備就緒！點擊「開始實驗」觀察溶劑上升與色素分離的過程。
+            </div>
+          </div>
+
+          <!-- 右側燒杯動畫舞台 -->
+          <div class="lg:col-span-7 flex justify-center items-center bg-slate-50 rounded-3xl p-4 sm:p-6 border border-slate-200">
+            <svg id="simSvg" viewBox="0 0 280 270" class="w-full max-w-xs h-auto">
+              <!-- 燒杯背景水體 -->
+              <rect id="simWater" x="55" y="190" width="170" height="55" rx="6" fill="#bae6fd" opacity="0.75"/>
+              <!-- 失敗時整杯水染色的疊加層 -->
+              <rect id="simWaterTint" x="55" y="190" width="170" height="55" rx="6" fill="#1e293b" opacity="0" class="transition-opacity duration-1000"/>
+
+              <!-- 懸掛玻棒 -->
+              <rect x="35" y="20" width="210" height="10" rx="5" fill="#64748b"/>
+
+              <!-- 濾紙條 -->
+              <rect x="105" y="30" width="70" height="190" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+              <!-- 上升中的溶劑濕潤區域 -->
+              <rect id="simWetZone" x="106" y="190" width="68" height="30" fill="#e0f2fe" opacity="0.8"/>
+
+              <!-- 起點鉛筆線（位置隨選項變動） -->
+              <line id="simStartLine" x1="105" y1="175" x2="175" y2="175" stroke="#64748b" stroke-width="1.5" stroke-dasharray="3 2"/>
+
+              <!-- 原始色素點 -->
+              <circle id="simOriginDot" cx="140" cy="175" r="7" fill="#0f172a"/>
+
+              <!-- 分離色帶群組（由 JS 動態控制位置與顏色） -->
+              <g id="simBands" opacity="0"></g>
+
+              <!-- 燒杯外框（放在最上層確保線條清晰） -->
+              <path d="M50 45 L50 235 Q50 248 63 248 L217 248 Q230 248 230 235 L230 45" fill="none" stroke="#334155" stroke-width="4.5" stroke-linecap="round"/>
+              <line x1="42" y1="45" x2="238" y2="45" stroke="#334155" stroke-width="4.5" stroke-linecap="round"/>
+              <!-- 液面標示線 -->
+              <line x1="55" y1="190" x2="225" y2="190" stroke="#0284c7" stroke-width="2"/>
+              <text x="236" y="194" font-size="11" fill="#0284c7" font-weight="bold">液面</text>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== Slide 5: 過濾實驗 — 4 大標準操作步驟 ==================== -->
+      <section class="slide flex-col justify-center gap-5 h-full" data-slide="4">
+        <div class="border-b border-slate-100 pb-3">
+          <span class="text-xs font-bold text-teal-600 uppercase tracking-wider">Standard Procedure</span>
+          <h2 class="text-2xl sm:text-3xl font-black text-slate-800">過濾實驗 — 標準操作步驟（互動檢核）</h2>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <!-- 左側 4 個步驟按鈕 -->
+          <div class="lg:col-span-6 space-y-3">
+            <button type="button" onclick="selectFilterStep(1)" id="stepBtn1" class="step-btn w-full text-left p-4 rounded-2xl border-2 border-sky-500 bg-sky-50 shadow-sm transition">
+              <div class="flex items-center gap-3">
+                <span class="w-7 h-7 rounded-full bg-sky-600 text-white font-bold text-sm flex items-center justify-center">1</span>
+                <span class="font-bold text-slate-800 text-sm sm:text-base">折濾紙成「三層 / 一層」</span>
+              </div>
+              <p id="stepDesc1" class="text-xs sm:text-sm text-slate-600 mt-2 pl-10">
+                將圓形濾紙對折兩次後撐開成漏斗狀（一邊三層、一邊一層），避免液體從中間接縫處直接漏下。
+              </p>
+            </button>
+
+            <button type="button" onclick="selectFilterStep(2)" id="stepBtn2" class="step-btn w-full text-left p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-sky-300 transition">
+              <div class="flex items-center gap-3">
+                <span class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-bold text-sm flex items-center justify-center">2</span>
+                <span class="font-bold text-slate-800 text-sm sm:text-base">蒸餾水潤濕並貼緊漏斗</span>
+              </div>
+              <p id="stepDesc2" class="hidden text-xs sm:text-sm text-slate-600 mt-2 pl-10">
+                放進漏斗後先噴少量蒸餾水，讓濾紙緊貼漏斗內壁、趕出空氣泡，以加快過濾速度並防止濾紙破裂。
+              </p>
+            </button>
+
+            <button type="button" onclick="selectFilterStep(3)" id="stepBtn3" class="step-btn w-full text-left p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-sky-300 transition">
+              <div class="flex items-center gap-3">
+                <span class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-bold text-sm flex items-center justify-center">3</span>
+                <span class="font-bold text-slate-800 text-sm sm:text-base">使用玻璃棒引流</span>
+              </div>
+              <p id="stepDesc3" class="hidden text-xs sm:text-sm text-slate-600 mt-2 pl-10">
+                傾倒混合液時，讓液體沿著<strong>玻璃棒</strong>慢慢流入三層濾紙那側，避免直接沖破濾紙或造成液體濺出。
+              </p>
+            </button>
+
+            <button type="button" onclick="selectFilterStep(4)" id="stepBtn4" class="step-btn w-full text-left p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-sky-300 transition">
+              <div class="flex items-center gap-3">
+                <span class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-bold text-sm flex items-center justify-center">4</span>
+                <span class="font-bold text-slate-800 text-sm sm:text-base">漏斗頸貼壁 ＆ 液面低於濾紙</span>
+              </div>
+              <p id="stepDesc4" class="hidden text-xs sm:text-sm text-slate-600 mt-2 pl-10">
+                下方漏斗頸末端緊貼燒杯內壁防止飛濺；倒入的液面高度<strong>不可超過濾紙邊緣</strong>，以免未過濾液體流出。
+              </p>
+            </button>
+          </div>
+
+          <!-- 右側 SVG 高亮圖解 -->
+          <div class="lg:col-span-6 flex flex-col items-center justify-center bg-slate-50 rounded-3xl p-6 border border-slate-200">
+            <svg viewBox="0 0 300 280" class="w-full max-w-xs h-auto">
+              <!-- 下方燒杯 -->
+              <path id="svgBeaker" d="M90 165 L90 250 Q90 260 100 260 L200 260 Q210 260 210 250 L210 165" fill="#e0f2fe" fill-opacity="0.4" stroke="#475569" stroke-width="3.5" stroke-linecap="round"/>
+              <!-- 濾液 -->
+              <rect x="92" y="220" width="116" height="38" rx="4" fill="#bae6fd" opacity="0.7"/>
+
+              <!-- 漏斗本體 -->
+              <path id="svgFunnel" d="M75 65 L205 65 L148 145 L148 210 L132 210 L132 145 Z" fill="#f8fafc" stroke="#475569" stroke-width="3.5" stroke-linejoin="round"/>
+              <!-- 漏斗頸貼壁強調圈（Step 4 高亮） -->
+              <circle id="svgTipSpot" cx="148" cy="205" r="14" fill="none" stroke="#0284c7" stroke-width="3" opacity="0" stroke-dasharray="4 2"/>
+              <path d="M148 205 L210 205" stroke="transparent"/>
+              <!-- 示意斜靠在右側內壁 -->
+              <path id="svgTipLine" d="M148 145 L208 200" stroke="transparent"/>
+
+              <!-- 濾紙錐體（Step 1 & 2 高亮） -->
+              <path id="svgFilterPaper" d="M84 68 L140 142 L196 68 Z" fill="#ffffff" stroke="#0d9488" stroke-width="2.5"/>
+              <!-- 潤濕水膜示意（Step 2） -->
+              <path id="svgWetFilm" d="M89 72 L140 138 L191 72" fill="none" stroke="#0ea5e9" stroke-width="4" opacity="0" stroke-linecap="round"/>
+
+              <!-- 液面高度指示（Step 4） -->
+              <line id="svgLiquidLimit" x1="100" y1="88" x2="180" y2="88" stroke="#f43f5e" stroke-width="2.5" stroke-dasharray="5 3" opacity="0"/>
+              <text id="svgLiquidText" x="140" y="83" text-anchor="middle" font-size="10" font-weight="bold" fill="#e11d48" opacity="0">液面不可超過濾紙</text>
+
+              <!-- 玻璃棒（Step 3 高亮） -->
+              <line id="svgGlassRod" x1="225" y1="15" x2="132" y2="105" stroke="#38bdf8" stroke-width="6" stroke-linecap="round"/>
+              <!-- 水流沿玻璃棒滑下（Step 3） -->
+              <path id="svgPourStream" d="M210 22 L134 98" fill="none" stroke="#0284c7" stroke-width="2.5" opacity="0" stroke-dasharray="6 4"/>
+
+              <!-- 動態標示標籤 -->
+              <text id="svgStepLabel" x="150" y="275" text-anchor="middle" font-size="12" font-weight="bold" fill="#0369a1">
+                目前重點：濾紙折成一邊三層、一邊一層
+              </text>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== Slide 6: 隨堂小測驗 (Quiz) ==================== -->
+      <section class="slide flex-col justify-center gap-5 h-full" data-slide="5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <span class="text-xs font-bold text-sky-600 uppercase tracking-wider">Quick Quiz</span>
+            <h2 class="text-2xl sm:text-3xl font-black text-slate-800">隨堂小測驗</h2>
+          </div>
+          <div id="quizScoreBadge" class="px-4 py-1.5 rounded-full bg-slate-100 text-slate-700 font-bold text-sm">
+            得分：0 / 3
+          </div>
+        </div>
+
+        <div class="space-y-4 overflow-y-auto max-h-[380px] pr-1">
+          <!-- 題目 1 -->
+          <div class="quiz-card p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5" data-q="0">
+            <p class="font-bold text-slate-800 text-sm sm:text-base">
+              1. 進行「濾紙色層分析」時，點在濾紙上的色素起點為什麼<span class="text-rose-600">不能</span>泡進溶劑液面下？
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm">
+              <button onclick="answerQuiz(0, 0, false)" class="q-opt p-2.5 rounded-xl bg-white border border-slate-200 hover:border-sky-400 text-left font-medium transition">A. 濾紙會立刻融化破裂</button>
+              <button onclick="answerQuiz(0, 1, true)" class="q-opt p-2.5 rounded-xl bg-white border border-slate-200 hover:border-sky-400 text-left font-medium transition">B. 色素會直接溶散到整杯水中，無法分離</button>
+              <button onclick="answerQuiz(0, 2, false)" class="q-opt p-2.5 rounded-xl bg-white border border-slate-200 hover:border-sky-400 text-left font-medium transition">C. 會導致溶劑溫度瞬間升高</button>
+              <button onclick="answerQuiz(0, 3, false)" class="q-opt p-2.5 rounded-xl bg-white border border-slate-200 hover:border-sky-400 text-left font-medium transition">D. 沒有影響，只是比較難觀察</button>
+            </div>
+            <div class="q-feedback hidden text-xs p-2.5 rounded-xl font-medium"></div>
+          </div>
+
+          <!-- 題目 2 -->
+          <div class="quiz-card p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5" data-q="1">
+            <p class="font-bold text-slate-800 text-sm sm:text-base">
+              2. 在「過濾實驗」中，將混合液倒入漏斗時為什麼要使用「玻璃棒」引流？
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm">
+              <button onclick="answerQuiz(1, 0, false)" class="q-opt p-2.5 rounded-xl bg-white border border-slate-200 hover:border-sky-400 text-left font-medium transition">A. 幫助泥沙快速溶解在水中</button>
+              <button onclick="answerQuiz(1, 1, false)" class="q-opt p-2.5 rounded-xl bg-white border border-slate-200 hover:border-sky-400 text-left font-medium transition">B. 改變濾液的酸鹼值</button>
+              <button onclick="answerQuiz(1, 2, true)" class="q-opt p-2.5 rounded-xl bg-white border border-slate-200 hover:border-sky-400 text-left font-medium transition">C. 減緩水流衝擊，防止濾紙破裂與液體飛濺</button>
+              <button onclick="answerQuiz(1, 3, false)" class="q-opt p-2.5 rounded-xl bg-white border border-slate-200 hover:border-sky-400 text-left font-medium transition">D. 加速液體蒸發</button>
+            </div>
+            <div class="q-feedback hidden text-xs p-2.5 rounded-xl font-medium"></div>
+          </div>
+
+          <!-- 題目 3 -->
+          <div class="quiz-card p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5" data-q="2">
+            <p class="font-bold text-slate-800 text-sm sm:text-base">
+              3. 在濾紙色層分析中，對<strong>溶劑溶解度大</strong>、且對<strong>濾紙附著力小</strong>的色素，最後會停留在哪裡？
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm">
+              <button onclick="answerQuiz(2, 0, true)" class="q-opt p-2.5 rounded-xl bg-white border border-slate-200 hover:border-sky-400 text-left font-medium transition">A. 跑得比較快、停在比較高的位置</button>
+              <button onclick="answerQuiz(2, 1, false)" class="q-opt p-2.5 rounded-xl bg-white border border-slate-200 hover:border-sky-400 text-left font-medium transition">B. 跑得比較慢、留在起點附近</button>
+              <button onclick="answerQuiz(2, 2, false)" class="q-opt p-2.5 rounded-xl bg-white border border-slate-200 hover:border-sky-400 text-left font-medium transition">C. 不會移動</button>
+              <button onclick="answerQuiz(2, 3, false)" class="q-opt p-2.5 rounded-xl bg-white border border-slate-200 hover:border-sky-400 text-left font-medium transition">D. 沉澱在燒杯底部</button>
+            </div>
+            <div class="q-feedback hidden text-xs p-2.5 rounded-xl font-medium"></div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- 底部導覽列 -->
+  <footer class="w-full max-w-6xl mx-auto px-4 sm:px-6 pb-5 pt-2 flex items-center justify-between">
+    <button id="prevBtn" onclick="changeSlide(-1)" disabled class="px-4 sm:px-5 py-2.5 rounded-2xl bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 font-bold text-sm shadow-sm border border-slate-200 transition flex items-center gap-1.5">
+      ← 上一頁
+    </button>
+
+    <!-- 圓點指示器 -->
+    <div id="dotsContainer" class="flex items-center gap-2 sm:gap-2.5">
+      <!-- 由 JS 動態產生 -->
+    </div>
+
+    <button id="nextBtn" onclick="changeSlide(1)" class="px-4 sm:px-5 py-2.5 rounded-2xl bg-sky-600 hover:bg-sky-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-sm shadow-sm transition flex items-center gap-1.5">
+      下一頁 →
+    </button>
+  </footer>
+
+  <script>
+    /* ==========================================
+       簡報頁面控制邏輯
+    ========================================== */
+    const slides = document.querySelectorAll('.slide');
+    const totalSlides = slides.length;
+    let currentSlide = 0;
+
+    // 初始化圓點
+    const dotsContainer = document.getElementById('dotsContainer');
+    for (let i = 0; i < totalSlides; i++) {
+      const dot = document.createElement('button');
+      dot.className = 'h-2.5 rounded-full transition-all duration-300 ' + (i === 0 ? 'w-8 bg-sky-600' : 'w-2.5 bg-slate-300 hover:bg-slate-400');
+      dot.setAttribute('aria-label', `前往第 ${i + 1} 頁`);
+      dot.onclick = () => goToSlide(i);
+      dotsContainer.appendChild(dot);
+    }
+
+    function updateSlideUI() {
+      slides.forEach((s, idx) => {
+        s.classList.toggle('active', idx === currentSlide);
+      });
+      document.getElementById('slideCounter').textContent = `${currentSlide + 1} / ${totalSlides}`;
+      document.getElementById('prevBtn').disabled = currentSlide === 0;
+      document.getElementById('nextBtn').disabled = currentSlide === totalSlides - 1;
+
+      const dots = dotsContainer.querySelectorAll('button');
+      dots.forEach((d, idx) => {
+        if (idx === currentSlide) {
+          d.className = 'h-2.5 w-8 rounded-full bg-sky-600 transition-all duration-300';
+        } else {
+          d.className = 'h-2.5 w-2.5 rounded-full bg-slate-300 hover:bg-slate-400 transition-all duration-300';
+        }
+      });
+    }
+
+    function changeSlide(dir) {
+      const next = currentSlide + dir;
+      if (next >= 0 && next < totalSlides) {
+        currentSlide = next;
+        updateSlideUI();
+      }
+    }
+
+    function goToSlide(index) {
+      if (index >= 0 && index < totalSlides) {
+        currentSlide = index;
+        updateSlideUI();
+      }
+    }
+
+    // 鍵盤左右鍵支援
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') changeSlide(1);
+      if (e.key === 'ArrowLeft') changeSlide(-1);
+    });
+
+    // 全螢幕切換
+    function toggleFullScreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen();
+      }
+    }
+
+    /* ==========================================
+       Slide 2: 總覽卡片高亮
+    ========================================== */
+    function highlightOverview(el) {
+      document.querySelectorAll('.overview-card').forEach(c => {
+        c.classList.remove('ring-4', 'ring-sky-300', 'scale-[1.01]');
+      });
+      el.classList.add('ring-4', 'ring-sky-300', 'scale-[1.01]');
+    }
+
+    /* ==========================================
+       Slide 3: 色層分析原理滑桿互動
+    ========================================== */
+    function updatePrincipleDemo() {
+      const adhesion = Number(document.getElementById('adhesionSlider').value);
+      const solubility = Number(document.getElementById('solubilitySlider').value);
+
+      document.getElementById('adhesionVal').textContent = adhesion;
+      document.getElementById('solubilityVal').textContent = solubility;
+
+      // 計算相對移動百分比 (5% ~ 95%)
+      const ratio = Math.max(5, Math.min(95, Math.round(50 + (solubility - adhesion) * 0.5)));
+      const bottomPx = 32 + (ratio / 100) * 195;
+
+      document.getElementById('demoDyeDot').style.bottom = `${bottomPx}px`;
+      document.getElementById('heightPercent').textContent = `${ratio}%`;
+
+      const fb = document.getElementById('principleFeedback');
+      if (ratio >= 65) {
+        fb.className = 'p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-sm font-semibold text-emerald-900';
+        fb.innerHTML = '結果：溶劑拉力大於濾紙附著力，色素會跑得<strong>比較快、比較高</strong>！';
+      } else if (ratio <= 35) {
+        fb.className = 'p-4 rounded-2xl bg-rose-50 border border-rose-200 text-sm font-semibold text-rose-900';
+        fb.innerHTML = '結果：濾紙緊緊抓牢色素，它會跑得<strong>比較慢、停在較下方</strong>！';
+      } else {
+        fb.className = 'p-4 rounded-2xl bg-sky-50 border border-sky-200 text-sm font-semibold text-sky-900';
+        fb.innerHTML = '結果：兩股力量相當，色素停留在<strong>中間位置</strong>（中等速度）。';
+      }
+    }
+
+    /* ==========================================
+       Slide 4: 色層分析虛擬實驗模擬器
+    ========================================== */
+    let currentSample = 'black';
+    let currentStartPos = 'above';
+    let simTimer = null;
+
+    const samplesData = {
+      black: {
+        name: '黑色水性筆',
+        originColor: '#0f172a',
+        bands: [
+          { color: '#0284c7', targetY: 65, rx: 14, ry: 8 },
+          { color: '#eab308', targetY: 98, rx: 13, ry: 7 },
+          { color: '#e11d48', targetY: 132, rx: 12, ry: 7 }
+        ],
+        tint: '#1e293b'
+      },
+      green: {
+        name: '綠色食用色素',
+        originColor: '#059669',
+        bands: [
+          { color: '#0ea5e9', targetY: 70, rx: 14, ry: 9 },
+          { color: '#facc15', targetY: 120, rx: 14, ry: 8 }
+        ],
+        tint: '#059669'
+      },
+      purple: {
+        name: '紫紅色混合色素',
+        originColor: '#a21caf',
+        bands: [
+          { color: '#3b82f6', targetY: 78, rx: 13, ry: 8 },
+          { color: '#f43f5e', targetY: 128, rx: 14, ry: 8 }
+        ],
+        tint: '#a21caf'
+      }
+    };
+
+    function selectSample(sample) {
+      currentSample = sample;
+      document.querySelectorAll('.sample-btn').forEach(btn => {
+        btn.classList.remove('border-sky-500', 'bg-sky-50');
+        btn.classList.add('border-slate-200', 'bg-white');
+      });
+      const activeId = sample === 'black' ? 'btnSampleBlack' : sample === 'green' ? 'btnSampleGreen' : 'btnSamplePurple';
+      document.getElementById(activeId).classList.add('border-sky-500', 'bg-sky-50');
+      document.getElementById(activeId).classList.remove('border-slate-200', 'bg-white');
+      resetChromatographySim();
+    }
+
+    function selectStartPos(pos) {
+      currentStartPos = pos;
+      document.getElementById('btnPosAbove').className = pos === 'above'
+        ? 'pos-btn py-2.5 px-3 rounded-xl border-2 border-teal-500 bg-teal-50 text-teal-800 font-bold text-xs sm:text-sm transition'
+        : 'pos-btn py-2.5 px-3 rounded-xl border-2 border-slate-200 bg-white hover:border-teal-300 text-slate-600 font-bold text-xs sm:text-sm transition';
+      document.getElementById('btnPosBelow').className = pos === 'below'
+        ? 'pos-btn py-2.5 px-3 rounded-xl border-2 border-rose-500 bg-rose-50 text-rose-800 font-bold text-xs sm:text-sm transition'
+        : 'pos-btn py-2.5 px-3 rounded-xl border-2 border-slate-200 bg-white hover:border-rose-300 text-slate-600 font-bold text-xs sm:text-sm transition';
+      resetChromatographySim();
+    }
+
+    function resetChromatographySim() {
+      if (simTimer) clearInterval(simTimer);
+      const data = samplesData[currentSample];
+      const yPos = currentStartPos === 'above' ? 175 : 206;
+
+      document.getElementById('simStartLine').setAttribute('y1', yPos);
+      document.getElementById('simStartLine').setAttribute('y2', yPos);
+
+      const dot = document.getElementById('simOriginDot');
+      dot.setAttribute('cy', yPos);
+      dot.setAttribute('r', 7);
+      dot.setAttribute('fill', data.originColor);
+      dot.setAttribute('opacity', 1);
+      dot.classList.remove('bleed-anim');
+
+      document.getElementById('simWetZone').setAttribute('y', 190);
+      document.getElementById('simWetZone').setAttribute('height', 30);
+
+      document.getElementById('simWaterTint').setAttribute('opacity', 0);
+      document.getElementById('simWaterTint').setAttribute('fill', data.tint);
+
+      const bandsGroup = document.getElementById('simBands');
+      bandsGroup.innerHTML = '';
+      bandsGroup.setAttribute('opacity', 0);
+
+      document.getElementById('simStatusBox').className = 'p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-600 leading-relaxed min-h-[68px]';
+      document.getElementById('simStatusBox').innerHTML = '準備就緒！點擊「開始實驗」觀察溶劑上升與色素分離的過程。';
+    }
+
+    function runChromatographySim() {
+      resetChromatographySim();
+      const data = samplesData[currentSample];
+      const statusBox = document.getElementById('simStatusBox');
+
+      if (currentStartPos === 'below') {
+        // 錯誤示範：色素直接溶進水裡
+        document.getElementById('simOriginDot').classList.add('bleed-anim');
+        document.getElementById('simWaterTint').setAttribute('opacity', 0.45);
+        statusBox.className = 'p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs sm:text-sm text-rose-800 font-semibold leading-relaxed min-h-[68px]';
+        statusBox.innerHTML = '❌ 實驗失敗！起點浸入液面下，色素直接溶散進整杯水裡，無法沿著濾紙向上分離成色帶。';
+        return;
+      }
+
+      // 正確示範：動畫上升與分離
+      statusBox.className = 'p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-xs sm:text-sm text-sky-800 font-semibold leading-relaxed min-h-[68px]';
+      statusBox.innerHTML = '⏳ 溶劑正因毛細現象沿著濾紙向上爬升，色素開始分離中...';
+
+      const bandsGroup = document.getElementById('simBands');
+      bandsGroup.setAttribute('opacity', 1);
+      const bandEls = data.bands.map(b => {
+        const el = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
+        el.setAttribute('cx', 140);
+        el.setAttribute('cy', 175);
+        el.setAttribute('rx', b.rx);
+        el.setAttribute('ry', b.ry);
+        el.setAttribute('fill', b.color);
+        el.setAttribute('opacity', 0.85);
+        bandsGroup.appendChild(el);
+        return { el, targetY: b.targetY };
+      });
+
+      document.getElementById('simOriginDot').setAttribute('opacity', 0.2);
+
+      let progress = 0;
+      simTimer = setInterval(() => {
+        progress += 0.025;
+        if (progress >= 1) {
+          progress = 1;
+          clearInterval(simTimer);
+          statusBox.className = 'p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs sm:text-sm text-emerald-800 font-semibold leading-relaxed min-h-[68px]';
+          statusBox.innerHTML = `✅ 分離成功！「${data.name}」成功分離成 ${data.bands.length} 條色帶。越上方的色素對溶劑溶解度越大、附著力越小！`;
+        }
+        const wetY = 190 - progress * 145;
+        document.getElementById('simWetZone').setAttribute('y', wetY);
+        document.getElementById('simWetZone').setAttribute('height', 220 - wetY);
+
+        bandEls.forEach(item => {
+          const curY = 175 - (175 - item.targetY) * progress;
+          item.el.setAttribute('cy', curY);
+        });
+      }, 45);
+    }
+
+    /* ==========================================
+       Slide 5: 過濾實驗 4 步驟高亮
+    ========================================== */
+    function selectFilterStep(step) {
+      // 更新按鈕與說明展開狀態
+      for (let i = 1; i <= 4; i++) {
+        const btn = document.getElementById(`stepBtn${i}`);
+        const desc = document.getElementById(`stepDesc${i}`);
+        const badge = btn.querySelector('span');
+        if (i === step) {
+          btn.className = 'step-btn w-full text-left p-4 rounded-2xl border-2 border-sky-500 bg-sky-50 shadow-sm transition';
+          badge.className = 'w-7 h-7 rounded-full bg-sky-600 text-white font-bold text-sm flex items-center justify-center';
+          desc.classList.remove('hidden');
+        } else {
+          btn.className = 'step-btn w-full text-left p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-sky-300 transition';
+          badge.className = 'w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-bold text-sm flex items-center justify-center';
+          desc.classList.add('hidden');
+        }
+      }
+
+      // 重設 SVG 樣式
+      const fp = document.getElementById('svgFilterPaper');
+      const wet = document.getElementById('svgWetFilm');
+      const rod = document.getElementById('svgGlassRod');
+      const stream = document.getElementById('svgPourStream');
+      const tipSpot = document.getElementById('svgTipSpot');
+      const limitLine = document.getElementById('svgLiquidLimit');
+      const limitText = document.getElementById('svgLiquidText');
+      const label = document.getElementById('svgStepLabel');
+
+      [fp, rod].forEach(el => el.classList.remove('svg-highlight'));
+      wet.setAttribute('opacity', 0);
+      stream.setAttribute('opacity', 0);
+      tipSpot.setAttribute('opacity', 0);
+      limitLine.setAttribute('opacity', 0);
+      limitText.setAttribute('opacity', 0);
+
+      if (step === 1) {
+        fp.classList.add('svg-highlight');
+        label.textContent = '目前重點：濾紙折成一邊三層、一邊一層';
+      } else if (step === 2) {
+        fp.classList.add('svg-highlight');
+        wet.setAttribute('opacity', 0.9);
+        label.textContent = '目前重點：少量蒸餾水潤濕，讓濾紙緊貼漏斗壁';
+      } else if (step === 3) {
+        rod.classList.add('svg-highlight');
+        stream.setAttribute('opacity', 1);
+        label.textContent = '目前重點：液體沿玻璃棒緩慢流入三層濾紙側';
+      } else if (step === 4) {
+        tipSpot.setAttribute('opacity', 1);
+        limitLine.setAttribute('opacity', 1);
+        limitText.setAttribute('opacity', 1);
+        label.textContent = '目前重點：漏斗頸貼壁防濺、液面不超過濾紙';
+      }
+    }
+
+    /* ==========================================
+       Slide 6: 隨堂小測驗
+    ========================================== */
+    const answered = {};
+    const explanations = [
+      '解析：如果起點泡進水裡，色素會直接溶進下方整杯溶劑中，無法藉由毛細現象沿著濾紙往上分離。',
+      '解析：玻璃棒引流可以減緩液體落下的衝擊力，防止沖破濕潤的濾紙或造成液體濺出。',
+      '解析：對流動相（溶劑）溶解度大、對固定相（濾紙）附著力小的色素，最容易被溶劑帶著跑，因此會停在比較高的位置。'
+    ];
+    let score = 0;
+
+    function answerQuiz(qIdx, optIdx, isCorrect) {
+      if (answered[qIdx] !== undefined) return;
+      answered[qIdx] = isCorrect;
+
+      const card = document.querySelector(`.quiz-card[data-q="${qIdx}"]`);
+      const opts = card.querySelectorAll('.q-opt');
+      const fb = card.querySelector('.q-feedback');
+
+      opts.forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === optIdx) {
+          btn.classList.add(isCorrect ? 'bg-emerald-100' : 'bg-rose-100', isCorrect ? 'border-emerald-500' : 'border-rose-500', 'font-bold');
+        } else {
+          btn.classList.add('opacity-60');
+        }
+      });
+
+      fb.classList.remove('hidden');
+      if (isCorrect) {
+        score++;
+        fb.className = 'q-feedback text-xs p-2.5 rounded-xl font-medium bg-emerald-50 text-emerald-800 border border-emerald-200';
+        fb.textContent = '✅ 答對了！' + explanations[qIdx];
+      } else {
+        fb.className = 'q-feedback text-xs p-2.5 rounded-xl font-medium bg-rose-50 text-rose-800 border border-rose-200';
+        fb.textContent = '❌ 再想想看！' + explanations[qIdx];
+      }
+
+      document.getElementById('quizScoreBadge').textContent = `得分：${score} / 3`;
+    }
+
+    // 預設高亮過濾步驟 1
+    window.addEventListener('DOMContentLoaded', () => {
+      selectFilterStep(1);
+    });
+  </script>
+</body>
+</html>

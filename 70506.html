@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>濾紙色層分析實驗｜復古科學手札簡報</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700;900&family=JetBrains+Mono:wght@400;600&display=swap" />
+  <style>
+    :root {
+      --paper-bg: #f4efe1;
+      --paper-card: #fbf8f1;
+      --ink: #2c241e;
+      --ink-soft: #5c4e43;
+      --accent: #8c4a32;
+      --accent-2: #3d645b;
+      --border: #c9bca6;
+      --shadow: 0 14px 36px rgba(44, 36, 30, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Noto Serif TC", "Songti TC", Georgia, serif;
+      background:
+        radial-gradient(circle at 18% 18%, rgba(140, 74, 50, 0.09), transparent 45%),
+        radial-gradient(circle at 82% 82%, rgba(61, 100, 91, 0.09), transparent 45%),
+        var(--paper-bg);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .notebook {
+      width: 100%;
+      max-width: 1060px;
+      background: var(--paper-card);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      min-height: 650px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .progress-bar {
+      height: 6px;
+      background: rgba(201, 188, 166, 0.45);
+      width: 100%;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      width: 9.09%;
+      transition: width 0.3s ease;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 26px;
+      border-bottom: 1.5px dashed var(--border);
+      background: rgba(244, 239, 225, 0.78);
+      font-size: 0.94rem;
+      color: var(--ink-soft);
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .slides-wrap {
+      flex: 1;
+      padding: 26px 34px 22px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .slide {
+      display: none;
+      animation: fadeIn 0.3s ease;
+      flex: 1;
+    }
+
+    .slide.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .timer-hint {
+      font-size: 0.85rem;
+      color: var(--accent-2);
+      font-weight: 700;
+      margin: 0 0 6px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 4vw, 2.85rem);
+      margin: 14px 0 10px;
+      letter-spacing: 0.03em;
+    }
+
+    h2 {
+      font-size: clamp(1.45rem, 2.6vw, 1.85rem);
+      margin: 0 0 16px;
+      color: var(--accent);
+      border-bottom: 2px solid rgba(140, 74, 50, 0.25);
+      padding-bottom: 8px;
+    }
+
+    h3 {
+      margin: 0 0 8px;
+      font-size: 1.15rem;
+      color: var(--accent-2);
+    }
+
+    p {
+      line-height: 1.75;
+      font-size: 1.04rem;
+      margin: 0 0 12px;
+    }
+
+    .subtitle {
+      font-size: 1.18rem;
+      color: var(--ink-soft);
+      max-width: 720px;
+    }
+
+    .hero-box {
+      margin-top: 22px;
+      padding: 20px 24px;
+      border-left: 4px solid var(--accent-2);
+      background: rgba(61, 100, 91, 0.07);
+      border-radius: 0 10px 10px 0;
+    }
+
+    .color-pills {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .pill {
+      padding: 6px 15px;
+      border-radius: 999px;
+      color: #fff;
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    .card {
+      background: #fffdf8;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+    }
+
+    .card.highlight {
+      border-left: 5px solid var(--accent);
+    }
+
+    ol.steps, ul.clean {
+      margin: 8px 0 0;
+      padding-left: 22px;
+      line-height: 1.85;
+      font-size: 1.02rem;
+    }
+
+    /* Slide 5: 互動顏色變化對照器 */
+    .comparator-panel {
+      background: #fffdf8;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .control-label {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--ink-soft);
+      margin-right: 2px;
+    }
+
+    .slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 220px;
+    }
+
+    input[type="range"] {
+      accent-color: var(--accent);
+      cursor: pointer;
+      width: 130px;
+    }
+
+    .swatch-card {
+      background: #fffdf8;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: filter 0.35s ease, transform 0.2s ease;
+    }
+
+    .swatch-card.dry {
+      filter: saturate(0.76) brightness(1.06);
+    }
+
+    .swatch-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+    }
+
+    .stage-box {
+      position: relative;
+      height: 118px;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      background: #faf6ec;
+      overflow: hidden;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .before-layer,
+    .after-layer {
+      position: absolute;
+      inset: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    .before-chip {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      box-shadow: inset 0 0 0 3px rgba(255,255,255,0.45), 0 4px 10px rgba(0,0,0,0.12);
+    }
+
+    .after-bands {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .after-band {
+      height: 18px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.35);
+    }
+
+    .change-note {
+      font-size: 0.88rem;
+      color: var(--ink-soft);
+      line-height: 1.5;
+      min-height: 42px;
+    }
+
+    /* Code block on Slide 9 */
+    .code-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    pre.code-box {
+      margin: 0;
+      background: #231e1a;
+      color: #f4efe1;
+      border-radius: 10px;
+      padding: 16px 18px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.84rem;
+      line-height: 1.55;
+      overflow: auto;
+      max-height: 360px;
+      border: 1.5px solid #5c4e43;
+    }
+
+    .copy-status {
+      font-size: 0.88rem;
+      color: var(--accent-2);
+      font-weight: 700;
+    }
+
+    /* Results on Slide 10 */
+    .results-layout {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .result-sheet {
+      position: relative;
+      height: 270px;
+      background: #fcfaf4;
+      border: 1.5px solid #b9ac95;
+      border-radius: 8px;
+      padding: 14px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      transition: filter 0.3s ease;
+    }
+
+    .result-sheet.dry {
+      background: #f5f1e6;
+      filter: saturate(0.76) brightness(1.06);
+    }
+
+    .r-lane {
+      position: relative;
+      border-left: 1px dashed rgba(124, 114, 104, 0.35);
+      border-right: 1px dashed rgba(124, 114, 104, 0.35);
+      height: 100%;
+    }
+
+    .r-band {
+      position: absolute;
+      left: 12%;
+      right: 12%;
+      height: 14px;
+      border-radius: 999px;
+      opacity: 0.88;
+    }
+
+    .r-label {
+      position: absolute;
+      bottom: -24px;
+      width: 100%;
+      text-align: center;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--ink-soft);
+    }
+
+    table.result-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      background: #fffdf8;
+    }
+
+    table.result-table th,
+    table.result-table td {
+      border: 1px solid var(--border);
+      padding: 9px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    table.result-table th {
+      background: rgba(244, 239, 225, 0.85);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .sim-controls {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: 1.5px solid var(--accent);
+      background: var(--accent);
+      color: #fff;
+      padding: 7px 14px;
+      border-radius: 7px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      transition: all 0.2s ease;
+    }
+
+    button:hover { opacity: 0.92; transform: translateY(-1px); }
+
+    button.secondary {
+      background: transparent;
+      color: var(--accent);
+    }
+
+    button.nav-btn {
+      background: var(--paper-bg);
+      color: var(--ink);
+      border-color: var(--border);
+      padding: 7px 14px;
+    }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 26px;
+      border-top: 1.5px dashed var(--border);
+      background: rgba(244, 239, 225, 0.78);
+      font-size: 0.9rem;
+      color: var(--ink-soft);
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 900px) {
+      .grid-2, .grid-4, .results-layout { grid-template-columns: 1fr; }
+      .slides-wrap { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="notebook">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+    <div class="topbar">
+      <div><span class="badge">復古科學手札</span> &nbsp;濾紙色層分析實驗（左至右：綠、黑、紫、咖）</div>
+      <div id="slideMeta">第 1 / 11 頁 ｜ 封面</div>
+    </div>
+
+    <div class="slides-wrap">
+      <!-- Slide 1: Cover -->
+      <section class="slide active" data-tag="封面">
+        <p class="timer-hint">3 分鐘報告流｜0:00 – 0:15</p>
+        <h1>濾紙色層分析實驗</h1>
+        <p class="subtitle">探索<strong>綠色、黑色、紫色、咖啡色</strong>在濾紙上的毛細爬升與「顏色變化」秘密。</p>
+        <div class="hero-box">
+          <strong>報告主軸：</strong> 以左至右（綠、黑、紫、咖）對照展開前後的顏色變化，區分「假性變色（物理分離）」與「乾濕視覺差」。
+          <div class="color-pills">
+            <span class="pill" style="background:#15803d;">1. 綠色</span>
+            <span class="pill" style="background:#262626;">2. 黑色</span>
+            <span class="pill" style="background:#6d28d9;">3. 紫色</span>
+            <span class="pill" style="background:#6f4528;">4. 咖啡色</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 2 -->
+      <section class="slide" data-tag="實驗目的與動機">
+        <p class="timer-hint">0:15 – 0:30</p>
+        <h2>一、實驗目的與動機</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h3>研究動機</h3>
+            <ul class="clean">
+              <li>日常書寫的綠、黑、紫、咖是單一色素嗎？</li>
+              <li>展開液移動後，為什麼看起來像「變色」？</li>
+              <li>乾濕狀態會不會讓顏色判斷產生偏差？</li>
+            </ul>
+          </div>
+          <div class="card highlight">
+            <h3>實驗目的</h3>
+            <p>透過濾紙層析對照<strong>綠、黑、紫、咖</strong>四色展開前後的色相變化，理解毛細作用、溶解度與吸附力的關係。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 3 -->
+      <section class="slide" data-tag="準備器材">
+        <p class="timer-hint">0:30 – 0:45</p>
+        <h2>二、準備器材</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h3>核心材料</h3>
+            <ul class="clean">
+              <li>濾紙（長條狀或圓形）</li>
+              <li>待測色筆／色素：綠、黑、紫、咖</li>
+              <li>展開液（純水、酒精或異丙醇）</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>輔助工具</h3>
+            <ul class="clean">
+              <li>鉛筆（畫基線用，不會被溶開）</li>
+              <li>直尺、透明容器與蓋子</li>
+              <li>相機（記錄濕潤與全乾對照）</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 4 -->
+      <section class="slide" data-tag="實驗步驟">
+        <p class="timer-hint">0:45 – 1:10</p>
+        <h2>三、實驗步驟</h2>
+        <div class="card">
+          <ol class="steps">
+            <li><strong>畫鉛筆基線：</strong>在距濾紙底緣 1–2 cm 處以鉛筆畫水平線，等距標記 1–4 號。</li>
+            <li><strong>點樣晾乾：</strong>由左至右點上<strong>綠、黑、紫、咖</strong>四個色點並靜置晾乾。</li>
+            <li><strong>毛細展開：</strong>倒入展開液，<strong>液面不可泡到色點</strong>，垂直放入並蓋蓋子。</li>
+            <li><strong>雙時拍照：</strong>溶劑展開時拍一張，全乾後再拍一張比對顏色變化。</li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- Slide 5: 互動顏色變化展示 (REPLACING old running-dot animation completely) -->
+      <section class="slide" data-tag="互動顏色變化展示">
+        <p class="timer-hint">1:10 – 1:40｜顏色變化對照器</p>
+        <h2>四、互動顏色變化展示（綠・黑・紫・咖）</h2>
+
+        <div class="comparator-panel">
+          <div class="control-group">
+            <span class="control-label">展開狀態：</span>
+            <button type="button" id="btnBefore" onclick="setStage('before')">展開前</button>
+            <button type="button" id="btnAfter" class="secondary" onclick="setStage('after')">展開後</button>
+            <div class="slider-wrap">
+              <input type="range" id="morphSlider" min="0" max="100" value="0" aria-label="展開前後滑桿" oninput="onSliderChange(this.value)" />
+              <span id="sliderLabel" style="font-size:0.85rem;font-weight:700;color:var(--accent);">0%</span>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label">狀態：</span>
+            <button type="button" id="btnWet" onclick="setMoisture('wet')">濕潤</button>
+            <button type="button" id="btnDry" class="secondary" onclick="setMoisture('dry')">全乾</button>
+            <button type="button" class="secondary" onclick="playColorMorph()">播放顏色變化</button>
+          </div>
+        </div>
+
+        <div class="grid-4" id="swatchGrid">
+          <!-- 1. 綠色 -->
+          <div class="swatch-card" data-color="green">
+            <div class="swatch-header"><span style="color:#15803d;">1. 綠色</span><span class="state-tag" style="font-size:0.78rem;color:var(--ink-soft);">展開前</span></div>
+            <div class="stage-box">
+              <div class="before-layer"><div class="before-chip" style="background:#15803d;"></div></div>
+              <div class="after-layer">
+                <div class="after-bands">
+                  <div class="after-band" style="background:#eab308;"><span>黃色</span><span>高</span></div>
+                  <div class="after-band" style="background:#1d4ed8;"><span>藍色</span><span>中</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="change-note">單一綠點拆為黃與藍雙色帶，視覺上轉為偏黃與青藍。</div>
+          </div>
+
+          <!-- 2. 黑色 -->
+          <div class="swatch-card" data-color="black">
+            <div class="swatch-header"><span style="color:#262626;">2. 黑色</span><span class="state-tag" style="font-size:0.78rem;color:var(--ink-soft);">展開前</span></div>
+            <div class="stage-box">
+              <div class="before-layer"><div class="before-chip" style="background:#262626;"></div></div>
+              <div class="after-layer">
+                <div class="after-bands">
+                  <div class="after-band" style="background:#facc15;color:#2c241e;text-shadow:none;"><span>黃暈</span><span>高</span></div>
+                  <div class="after-band" style="background:#0284c7;"><span>藍色</span><span>中</span></div>
+                  <div class="after-band" style="background:#7e22ce;"><span>紫色</span><span>低</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="change-note">深黑外緣暈出藍、紫與黃色調，起點保留灰黑底色。</div>
+          </div>
+
+          <!-- 3. 紫色 -->
+          <div class="swatch-card" data-color="purple">
+            <div class="swatch-header"><span style="color:#6d28d9;">3. 紫色</span><span class="state-tag" style="font-size:0.78rem;color:var(--ink-soft);">展開前</span></div>
+            <div class="stage-box">
+              <div class="before-layer"><div class="before-chip" style="background:#6d28d9;"></div></div>
+              <div class="after-layer">
+                <div class="after-bands">
+                  <div class="after-band" style="background:#db2777;"><span>桃紅</span><span>高</span></div>
+                  <div class="after-band" style="background:#2563eb;"><span>藍色</span><span>低</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="change-note">紫點拆解成偏紅桃色與藍色兩段，不再是單一暗紫。</div>
+          </div>
+
+          <!-- 4. 咖啡色 -->
+          <div class="swatch-card" data-color="brown">
+            <div class="swatch-header"><span style="color:#6f4528;">4. 咖啡色</span><span class="state-tag" style="font-size:0.78rem;color:var(--ink-soft);">展開前</span></div>
+            <div class="stage-box">
+              <div class="before-layer"><div class="before-chip" style="background:#6f4528;"></div></div>
+              <div class="after-layer">
+                <div class="after-bands">
+                  <div class="after-band" style="background:#eab308;color:#2c241e;text-shadow:none;"><span>黃色</span><span>高</span></div>
+                  <div class="after-band" style="background:#d97706;"><span>橘色</span><span>中</span></div>
+                  <div class="after-band" style="background:#b91c1c;"><span>紅色</span><span>低</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="change-note">暖色系黃、橘、紅向外浮現，原本沉穩的棕褐被拆開。</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 6 -->
+      <section class="slide" data-tag="四色拆解結果">
+        <p class="timer-hint">1:40 – 2:05</p>
+        <h2>五、四色拆解結果（綠・黑・紫・咖）</h2>
+        <div class="grid-4">
+          <div class="card" style="border-top:5px solid #15803d;">
+            <h3 style="color:#15803d;">1. 綠色</h3>
+            <p>拆出黃色與藍色雙層，黃色通常較高。</p>
+          </div>
+          <div class="card" style="border-top:5px solid #262626;">
+            <h3 style="color:#262626;">2. 黑色</h3>
+            <p>分層最多，外緣常現藍、紫、黃色暈染。</p>
+          </div>
+          <div class="card" style="border-top:5px solid #6d28d9;">
+            <h3 style="color:#6d28d9;">3. 紫色</h3>
+            <p>常見桃紅與藍色分層，呈現暖冷對比。</p>
+          </div>
+          <div class="card" style="border-top:5px solid #6f4528;">
+            <h3 style="color:#6f4528;">4. 咖啡色</h3>
+            <p>黃、橘、紅偏高，暗褐底色留在較低處。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 7 -->
+      <section class="slide" data-tag="為什麼顏色會改變">
+        <p class="timer-hint">2:05 – 2:25</p>
+        <h2>六、為什麼顏色會改變？</h2>
+        <div class="grid-4" style="grid-template-columns:repeat(3,1fr);">
+          <div class="card highlight">
+            <h3>1. 假性變色（物理分離）</h3>
+            <p>複色染料被展開液拆開成不同色帶，視覺上像換了顏色。</p>
+          </div>
+          <div class="card">
+            <h3>2. 乾濕光線差</h3>
+            <p>濕潤時折射強、色調較深；全乾後水分蒸發，顏色略顯淺灰。</p>
+          </div>
+          <div class="card">
+            <h3>3. 溶劑與墨水配方</h3>
+            <p>換用酒精或異丙醇、或遇到防水／顏料型墨水，色調與位移皆會不同。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 8 -->
+      <section class="slide" data-tag="科學原理">
+        <p class="timer-hint">2:25 – 2:45</p>
+        <h2>七、科學原理</h2>
+        <div class="hero-box" style="margin-top:6px;">
+          <p><strong>毛細現象：</strong>展開液沿著濾紙纖維縫隙克服重力上升，充當載送色素的「輸送帶」。</p>
+          <p style="margin:0;"><strong>溶解度與吸附力：</strong>對溶劑<strong>溶解度高、吸附力弱</strong>的色素跑得快；<strong>吸附力強</strong>的留在較低處或原位。</p>
+        </div>
+      </section>
+
+      <!-- Slide 9 -->
+      <section class="slide" data-tag="實驗代碼">
+        <p class="timer-hint">參考實作｜顏色狀態切換邏輯</p>
+        <h2>八、實驗代碼</h2>
+        <div class="code-toolbar">
+          <span class="copy-status" id="copyStatus">可一鍵複製以下核心片段</span>
+          <button type="button" class="secondary" onclick="copySnippet()">複製代碼</button>
+        </div>
+        <pre class="code-box" id="codeSnippet">&lt;!-- 左至右固定順序：綠色、黑色、紫色、咖啡色 --&gt;
+const COLOR_ORDER = ["green", "black", "purple", "brown"];
+
+function applyColorMorph(ratio, moisture = "wet") {
+  const clamped = Math.max(0, Math.min(1, ratio));
+  document.querySelectorAll(".swatch-card").forEach((card) => {
+    const beforeEl = card.querySelector(".before-layer");
+    const afterEl = card.querySelector(".after-layer");
+    beforeEl.style.opacity = String(1 - clamped);
+    afterEl.style.opacity = String(clamped);
+    card.classList.toggle("dry", moisture === "dry");
+  });
+}</pre>
+      </section>
+
+      <!-- Slide 10 -->
+      <section class="slide" data-tag="實驗結果">
+        <p class="timer-hint">實驗紀錄彙整</p>
+        <h2>九、實驗結果（綠・黑・紫・咖）</h2>
+        <div class="results-layout">
+          <div class="beaker-stage">
+            <div class="result-sheet" id="resultSheet">
+              <div class="r-lane">
+                <div class="r-band" style="bottom:168px;background:#eab308;"></div>
+                <div class="r-band" style="bottom:94px;background:#1d4ed8;"></div>
+                <div class="r-label">綠色</div>
+              </div>
+              <div class="r-lane">
+                <div class="r-band" style="bottom:192px;background:#facc15;"></div>
+                <div class="r-band" style="bottom:142px;background:#0284c7;"></div>
+                <div class="r-band" style="bottom:92px;background:#7e22ce;"></div>
+                <div class="r-band" style="bottom:20px;background:#292524;"></div>
+                <div class="r-label">黑色</div>
+              </div>
+              <div class="r-lane">
+                <div class="r-band" style="bottom:154px;background:#db2777;"></div>
+                <div class="r-band" style="bottom:78px;background:#2563eb;"></div>
+                <div class="r-label">紫色</div>
+              </div>
+              <div class="r-lane">
+                <div class="r-band" style="bottom:176px;background:#eab308;"></div>
+                <div class="r-band" style="bottom:130px;background:#d97706;"></div>
+                <div class="r-band" style="bottom:86px;background:#b91c1c;"></div>
+                <div class="r-band" style="bottom:36px;background:#3b2f2f;"></div>
+                <div class="r-label">咖啡色</div>
+              </div>
+            </div>
+            <div class="sim-controls">
+              <button type="button" id="resWetBtn" onclick="setResultDry(false)">濕潤狀態</button>
+              <button type="button" class="secondary" id="resDryBtn" onclick="setResultDry(true)">全乾狀態</button>
+            </div>
+          </div>
+
+          <div style="overflow-x:auto;">
+            <table class="result-table">
+              <thead>
+                <tr>
+                  <th>顏色</th>
+                  <th>起點殘留</th>
+                  <th>拆解色帶</th>
+                  <th>前沿／乾濕變化</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>綠色</strong></td>
+                  <td>極少</td>
+                  <td>黃色、藍色</td>
+                  <td>黃色最高；乾後略淡</td>
+                </tr>
+                <tr>
+                  <td><strong>黑色</strong></td>
+                  <td>灰黑殘留</td>
+                  <td>黃、藍、紫</td>
+                  <td>層數最多；乾後偏灰</td>
+                </tr>
+                <tr>
+                  <td><strong>紫色</strong></td>
+                  <td>微弱</td>
+                  <td>桃紅、藍色</td>
+                  <td>兩段分層；乾後柔和</td>
+                </tr>
+                <tr>
+                  <td><strong>咖啡色</strong></td>
+                  <td>暗褐底色</td>
+                  <td>黃、橘、紅</td>
+                  <td>暖色偏高；乾後微暗</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="hero-box" style="margin-top:14px;padding:12px 16px;font-size:0.95rem;">
+              <strong>顏色變化重點：</strong>複色分層造成「假性變色」（綠拆黃＋藍、黑暈藍紫黃、紫分桃紅＋藍、咖拉暖色）；濕潤折射強較深，全乾後略淺灰。
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 11 -->
+      <section class="slide" data-tag="結論與延伸思考">
+        <p class="timer-hint">2:45 – 3:00</p>
+        <h2>十、結論與延伸思考</h2>
+        <div class="grid-2">
+          <div class="card highlight">
+            <h3>實驗結論</h3>
+            <ul class="clean">
+              <li><strong>綠、黑、紫、咖</strong>多為複色混合，展開後的「變色」主要是成分分離。</li>
+              <li>乾濕狀態會改變反光與飽和度，判讀時應固定紀錄條件。</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>延伸思考</h3>
+            <ul class="clean">
+              <li>若改用酒精或異丙醇，色帶排序是否會反轉？</li>
+              <li>防水型與水性筆在相同展開液下，Rf 值差異有多大？</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="footer">
+      <div>快捷鍵：<strong>← / →</strong> 或 <strong>空白鍵</strong> 翻頁</div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="nav-btn" onclick="prevSlide()">← 上一頁</button>
+        <button type="button" class="nav-btn" onclick="nextSlide()">下一頁 →</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const slideMeta = document.getElementById("slideMeta");
+    const progressFill = document.getElementById("progressFill");
+    let current = 0;
+    let currentMoisture = "wet";
+    let morphTimer = null;
+
+    function updateSlide() {
+      slides.forEach((s, i) => s.classList.toggle("active", i === current));
+      const tag = slides[current].getAttribute("data-tag");
+      slideMeta.textContent = `第 ${current + 1} / ${slides.length} 頁 ｜ ${tag}`;
+      progressFill.style.width = `${((current + 1) / slides.length) * 100}%`;
+    }
+
+    function nextSlide() {
+      if (current < slides.length - 1) {
+        current += 1;
+        updateSlide();
+      }
+    }
+
+    function prevSlide() {
+      if (current > 0) {
+        current -= 1;
+        updateSlide();
+      }
+    }
+
+    function setMorphRatio(val) {
+      const clamped = Math.max(0, Math.min(100, Number(val)));
+      const ratio = clamped / 100;
+      const slider = document.getElementById("morphSlider");
+      const label = document.getElementById("sliderLabel");
+      slider.value = String(clamped);
+      label.textContent = `${Math.round(clamped)}%`;
+
+      document.getElementById("btnBefore").classList.toggle("secondary", clamped >= 50);
+      document.getElementById("btnAfter").classList.toggle("secondary", clamped < 50);
+
+      document.querySelectorAll(".swatch-card").forEach((card) => {
+        const beforeEl = card.querySelector(".before-layer");
+        const afterEl = card.querySelector(".after-layer");
+        const tagEl = card.querySelector(".state-tag");
+
+        beforeEl.style.opacity = String(1 - ratio);
+        beforeEl.style.transform = `scale(${1 - ratio * 0.15})`;
+        afterEl.style.opacity = String(ratio);
+        afterEl.style.transform = `scale(${0.94 + ratio * 0.06})`;
+
+        if (clamped === 0) {
+          tagEl.textContent = "展開前";
+        } else if (clamped === 100) {
+          tagEl.textContent = "展開後";
+        } else {
+          tagEl.textContent = `變化中 ${Math.round(clamped)}%`;
+        }
+      });
+    }
+
+    function setStage(stage) {
+      if (morphTimer) {
+        clearInterval(morphTimer);
+        morphTimer = null;
+      }
+      setMorphRatio(stage === "after" ? 100 : 0);
+    }
+
+    function onSliderChange(val) {
+      if (morphTimer) {
+        clearInterval(morphTimer);
+        morphTimer = null;
+      }
+      setMorphRatio(val);
+    }
+
+    function setMoisture(mode) {
+      currentMoisture = mode;
+      const isDry = mode === "dry";
+      document.getElementById("btnWet").classList.toggle("secondary", isDry);
+      document.getElementById("btnDry").classList.toggle("secondary", !isDry);
+      document.querySelectorAll(".swatch-card").forEach((card) => {
+        card.classList.toggle("dry", isDry);
+      });
+    }
+
+    function playColorMorph() {
+      if (morphTimer) {
+        clearInterval(morphTimer);
+        morphTimer = null;
+      }
+      let val = 0;
+      setMorphRatio(0);
+      morphTimer = setInterval(() => {
+        val += 4;
+        if (val >= 100) {
+          setMorphRatio(100);
+          clearInterval(morphTimer);
+          morphTimer = null;
+        } else {
+          setMorphRatio(val);
+        }
+      }, 35);
+    }
+
+    function setResultDry(isDry) {
+      const sheet = document.getElementById("resultSheet");
+      sheet.classList.toggle("dry", Boolean(isDry));
+      document.getElementById("resWetBtn").classList.toggle("secondary", Boolean(isDry));
+      document.getElementById("resDryBtn").classList.toggle("secondary", !isDry);
+    }
+
+    function copySnippet() {
+      const text = document.getElementById("codeSnippet").innerText;
+      const status = document.getElementById("copyStatus");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          status.textContent = "已複製代碼片段";
+        }).catch(() => fallbackCopy(text, status));
+      } else {
+        fallbackCopy(text, status);
+      }
+    }
+
+    function fallbackCopy(text, status) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        status.textContent = "已複製代碼片段";
+      } catch (e) {
+        status.textContent = "請手動選取複製";
+      }
+      document.body.removeChild(ta);
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === " ") {
+        e.preventDefault();
+        nextSlide();
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        prevSlide();
+      }
+    });
+
+    setMorphRatio(0);
+  </script>
+</body>
+</html>

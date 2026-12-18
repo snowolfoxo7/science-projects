@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>色層分析實驗｜水性彩色筆的色彩分離</title>
+  <style>
+    :root {
+      --bg: #070d16;
+      --bg-elev: #0c1624;
+      --ink: #eef4fa;
+      --muted: #8ea3b8;
+      --line: rgba(142, 163, 184, 0.22);
+      --accent: #38d9e8;
+      --accent-soft: rgba(56, 217, 232, 0.14);
+      --font-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .deck {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background:
+        linear-gradient(180deg, rgba(56, 217, 232, 0.04) 0%, transparent 28%),
+        var(--bg);
+    }
+
+    /* Top bar */
+    .topbar {
+      height: 56px;
+      padding: 0 5vw;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      z-index: 10;
+      flex-shrink: 0;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .topbar-left span.accent {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    /* Progress bar */
+    .progress-track {
+      position: relative;
+      width: 100%;
+      height: 2px;
+      background: var(--line);
+      flex-shrink: 0;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 20%;
+      background: var(--accent);
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Stage */
+    .stage {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 5vh 6vw 6vh;
+      display: none;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    .slide.active {
+      display: grid;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 14px;
+    }
+
+    .display-title {
+      font-size: clamp(2.4rem, 5.4vw, 4.8rem);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+    }
+
+    .slide-title {
+      font-size: clamp(1.9rem, 3.4vw, 3rem);
+      font-weight: 700;
+      line-height: 1.16;
+      letter-spacing: -0.015em;
+    }
+
+    .lead {
+      font-size: clamp(1rem, 1.35vw, 1.25rem);
+      line-height: 1.75;
+      color: var(--muted);
+      max-width: 62ch;
+    }
+
+    .rule {
+      width: 100%;
+      height: 1px;
+      background: var(--line);
+    }
+
+    .mono-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    /* Slide 1: Cover (Asymmetric split) */
+    .slide-1 {
+      grid-template-columns: 1.35fr 0.65fr;
+      align-items: end;
+      gap: 4vw;
+      padding-bottom: 8vh;
+    }
+
+    .s1-left {
+      align-self: center;
+    }
+
+    .s1-sub {
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      gap: 32px;
+      flex-wrap: wrap;
+    }
+
+    .s1-meta-item .val {
+      margin-top: 4px;
+      font-size: 15px;
+      color: var(--ink);
+    }
+
+    .s1-right {
+      border-left: 1px solid var(--line);
+      padding-left: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .s1-index-row {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .s1-index-row strong {
+      font-family: var(--font-mono);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* Slide 2: Materials & Procedure (Two-column editorial grid) */
+    .slide-2 {
+      grid-template-columns: 0.88fr 1.12fr;
+      gap: 5vw;
+      align-items: start;
+    }
+
+    .s2-materials {
+      padding-right: 3vw;
+      border-right: 1px solid var(--line);
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .mat-list {
+      margin-top: 28px;
+      border-top: 1px solid var(--line);
+    }
+
+    .mat-row {
+      display: grid;
+      grid-template-columns: 44px 1fr;
+      gap: 12px;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--line);
+      align-items: baseline;
+    }
+
+    .mat-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent);
+    }
+
+    .mat-name {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .mat-note {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 4px;
+      line-height: 1.5;
+    }
+
+    .s2-steps {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      height: 100%;
+    }
+
+    .step-item {
+      display: grid;
+      grid-template-columns: 64px 1fr;
+      padding: 20px 0;
+      border-bottom: 1px solid var(--line);
+      align-items: start;
+    }
+
+    .step-item:first-child {
+      border-top: 1px solid var(--line);
+    }
+
+    .step-code {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--accent);
+      letter-spacing: 0.08em;
+      padding-top: 3px;
+    }
+
+    .step-body h3 {
+      font-size: 19px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .step-body p {
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: var(--muted);
+    }
+
+    .s2-key-note {
+      margin-top: 22px;
+      font-size: 13.5px;
+      color: var(--accent);
+      font-family: var(--font-mono);
+      line-height: 1.6;
+    }
+
+    /* Slide 3: Interactive Observation (Text left, live chromatography simulation right) */
+    .slide-3 {
+      grid-template-columns: 1fr 1fr;
+      gap: 5vw;
+      align-items: center;
+    }
+
+    .s3-observations {
+      margin-top: 28px;
+      border-top: 1px solid var(--line);
+    }
+
+    .obs-row {
+      padding: 18px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .obs-row .label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .obs-row p {
+      font-size: 16px;
+      line-height: 1.65;
+      color: var(--ink);
+    }
+
+    .sim-controls {
+      margin-top: 28px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .btn {
+      appearance: none;
+      background: transparent;
+      border: 1px solid var(--line);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      padding: 10px 18px;
+      cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn-primary {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent);
+      color: var(--bg);
+    }
+
+    .btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .s3-visual {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      border-left: 1px solid var(--line);
+      padding-left: 4vw;
+    }
+
+    .sim-caption {
+      margin-top: 16px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.6;
+    }
+
+    /* Slide 4: Science Principles (Wide editorial split with horizontal divider) */
+    .slide-4 {
+      grid-template-rows: auto 1fr;
+      gap: 36px;
+    }
+
+    .s4-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--line);
+      gap: 24px;
+    }
+
+    .s4-columns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5vw;
+      align-items: start;
+    }
+
+    .principle-block {
+      padding-top: 8px;
+    }
+
+    .principle-block.right {
+      border-left: 1px solid var(--line);
+      padding-left: 4vw;
+    }
+
+    .p-num {
+      font-family: var(--font-mono);
+      font-size: clamp(2.2rem, 3.6vw, 3.2rem);
+      color: var(--accent);
+      line-height: 1;
+      margin-bottom: 14px;
+    }
+
+    .principle-block h3 {
+      font-size: clamp(1.3rem, 2vw, 1.75rem);
+      margin-bottom: 14px;
+    }
+
+    .principle-block p {
+      font-size: 15.5px;
+      line-height: 1.8;
+      color: var(--muted);
+    }
+
+    .compare-line {
+      margin-top: 26px;
+      border-top: 1px solid var(--line);
+      padding-top: 16px;
+      display: grid;
+      grid-template-columns: 90px 1fr;
+      gap: 12px;
+      font-size: 14.5px;
+      line-height: 1.65;
+    }
+
+    .compare-line strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .compare-line .tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      padding-top: 4px;
+    }
+
+    /* Slide 5: Conclusion & Takeaways (Large statement + minimal index) */
+    .slide-5 {
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 5vw;
+      align-items: center;
+    }
+
+    .s5-quote {
+      font-size: clamp(1.6rem, 3vw, 2.7rem);
+      font-weight: 600;
+      line-height: 1.38;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+
+    .s5-quote em {
+      font-style: normal;
+      color: var(--accent);
+    }
+
+    .s5-aside {
+      border-left: 1px solid var(--line);
+      padding-left: 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .s5-item {
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .s5-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .s5-item .k {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .s5-item p {
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: var(--muted);
+    }
+
+    /* Bottom controls */
+    .bottombar {
+      height: 60px;
+      padding: 0 5vw;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid var(--line);
+      flex-shrink: 0;
+      z-index: 10;
+    }
+
+    .page-indicator {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+
+    .page-indicator strong {
+      color: var(--ink);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hint-key {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      margin-right: 12px;
+    }
+
+    @media (max-width: 900px) {
+      .slide-1, .slide-2, .slide-3, .s4-columns, .slide-5 {
+        grid-template-columns: 1fr;
+        overflow-y: auto;
+      }
+      .s1-right, .s2-materials, .s3-visual, .principle-block.right, .s5-aside {
+        border-left: none;
+        border-right: none;
+        padding-left: 0;
+        padding-right: 0;
+      }
+      .hint-key {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="accent">LAB // 01</span>
+        <span>水性彩色筆色層分析</span>
+      </div>
+      <div class="topbar-right">
+        <span id="timeGuide">SUGGESTED TIME · 0:00 – 0:45</span>
+        <span id="topCounter">01 / 05</span>
+      </div>
+    </header>
+
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <!-- Slides Stage -->
+    <main class="stage">
+      <!-- Slide 1: Cover -->
+      <section class="slide slide-1 active" data-time="SUGGESTED TIME · 0:00 – 0:45">
+        <div class="s1-left">
+          <div class="eyebrow">SCIENTIFIC INQUIRY · CHROMATOGRAPHY</div>
+          <h1 class="display-title">看不見的配方<br>水性彩色筆的<br>色層分離實驗</h1>
+          <div class="s1-sub">
+            <div class="s1-meta-item">
+              <div class="mono-label">REPORT LENGTH</div>
+              <div class="val">5 分鐘（5 頁）</div>
+            </div>
+            <div class="s1-meta-item">
+              <div class="mono-label">CORE PHENOMENA</div>
+              <div class="val">毛細現象 × 色層分析</div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="s1-right">
+          <div class="mono-label">CONTENTS</div>
+          <div class="s1-index-row"><strong>01</strong><span>實驗主題與研究問題</span></div>
+          <div class="s1-index-row"><strong>02</strong><span>材料準備與操作步驟</span></div>
+          <div class="s1-index-row"><strong>03</strong><span>觀察現象與動態演示</span></div>
+          <div class="s1-index-row"><strong>04</strong><span>毛細現象與科學原理</span></div>
+          <div class="s1-index-row"><strong>05</strong><span>結論總結與延伸思考</span></div>
+        </aside>
+      </section>
+
+      <!-- Slide 2: Materials & Steps -->
+      <section class="slide slide-2" data-time="SUGGESTED TIME · 0:45 – 1:45">
+        <div class="s2-materials">
+          <div>
+            <div class="eyebrow">02 / SETUP & MATERIALS</div>
+            <h2 class="slide-title">材料與準備</h2>
+            <div class="mat-list">
+              <div class="mat-row">
+                <div class="mat-num">M1</div>
+                <div>
+                  <div class="mat-name">水性彩色筆 × 4 色</div>
+                  <div class="mat-note">例：綠、黑、紫、橘（本簡報以綠色觀察為核心範例）</div>
+                </div>
+              </div>
+              <div class="mat-row">
+                <div class="mat-num">M2</div>
+                <div>
+                  <div class="mat-name">濾紙</div>
+                  <div class="mat-note">摺成四等分，方便同時對照並直立站穩</div>
+                </div>
+              </div>
+              <div class="mat-row">
+                <div class="mat-num">M3</div>
+                <div>
+                  <div class="mat-name">清水</div>
+                  <div class="mat-note">作為展開液（移動相），裝至培養皿約一半高度</div>
+                </div>
+              </div>
+              <div class="mat-row">
+                <div class="mat-num">M4</div>
+                <div>
+                  <div class="mat-name">培養皿</div>
+                  <div class="mat-note">承裝清水與支撐直立濾紙</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="mono-label">KEY CONDITION · 水位須低於筆跡，避免顏料直接溶入水中</div>
+        </div>
+
+        <div class="s2-steps">
+          <div class="mono-label" style="margin-bottom: 16px;">PROCEDURE · 操作順序</div>
+          <div class="step-item">
+            <div class="step-code">STEP 01</div>
+            <div class="step-body">
+              <h3>摺疊濾紙</h3>
+              <p>將濾紙平均摺成四等分，形成可以穩定站立的紙片結構。</p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-code">STEP 02</div>
+            <div class="step-body">
+              <h3>畫上色點</h3>
+              <p>使用四種不同顏色的水性彩色筆，分別畫在濾紙末端的等分區域。</p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-code">STEP 03</div>
+            <div class="step-body">
+              <h3>注入清水</h3>
+              <p>在培養皿中倒入約一半高度的清水，靜置等待水平面穩定。</p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-code">STEP 04</div>
+            <div class="step-body">
+              <h3>直立放入並觀察</h3>
+              <p>將濾紙直立放進培養皿，讓尖端接觸水面，靜置觀察水分與顏色變化。</p>
+            </div>
+          </div>
+          <div class="s2-key-note">// 提醒：確認筆跡位於水面之上，顏色才會隨著往上爬的水被分開。</div>
+        </div>
+      </section>
+
+      <!-- Slide 3: Observation + Interactive Simulation -->
+      <section class="slide slide-3" data-time="SUGGESTED TIME · 1:45 – 3:00">
+        <div>
+          <div class="eyebrow">03 / OBSERVATION</div>
+          <h2 class="slide-title">直立靜置後，<br>我們看到了什麼？</h2>
+          <div class="s3-observations">
+            <div class="obs-row">
+              <div class="label">WATER MOVEMENT</div>
+              <p>濾紙末端接觸清水後，<strong>水會自己沿著濾紙往上移動</strong>。</p>
+            </div>
+            <div class="obs-row">
+              <div class="label">COLOR CHANGE</div>
+              <p>原本畫在末端的筆跡<strong>逐漸變淡</strong>，並且往上方<strong>跑出別的顏色</strong>。</p>
+            </div>
+            <div class="obs-row">
+              <div class="label">GREEN SAMPLE RESULT</div>
+              <p>以<strong>綠色</strong>筆跡為例，往上展開後明顯<strong>分離出藍色</strong>，而且<strong>藍色停在比較上面</strong>。</p>
+            </div>
+          </div>
+
+          <div class="sim-controls">
+            <button class="btn btn-primary" id="runSimBtn">開始模擬展開</button>
+            <button class="btn" id="resetSimBtn">重設實驗</button>
+          </div>
+        </div>
+
+        <div class="s3-visual">
+          <svg id="chromSvg" viewBox="0 0 360 360" width="100%" style="max-width: 390px;" aria-label="色層分析互動示意圖">
+            <!-- Water front line -->
+            <line id="waterFrontLine" x1="100" y1="268" x2="260" y2="268" stroke="#38d9e8" stroke-width="1" stroke-dasharray="4 4" opacity="0.85"></line>
+            <text id="waterFrontLabel" x="268" y="272" fill="#38d9e8" font-family="monospace" font-size="10">WATER FRONT</text>
+
+            <!-- Filter paper -->
+            <rect x="108" y="34" width="144" height="260" fill="#132236" stroke="rgba(142,163,184,0.45)" stroke-width="1"></rect>
+            <!-- Fold line -->
+            <line x1="180" y1="34" x2="180" y2="294" stroke="rgba(142,163,184,0.2)" stroke-width="1" stroke-dasharray="3 5"></line>
+
+            <!-- Wet zone -->
+            <rect id="wetZone" x="109" y="268" width="142" height="25" fill="rgba(56,217,232,0.12)"></rect>
+
+            <!-- Original green baseline -->
+            <line x1="108" y1="242" x2="252" y2="242" stroke="rgba(238,244,250,0.25)" stroke-width="1" stroke-dasharray="2 3"></line>
+            <text x="54" y="246" fill="#8ea3b8" font-family="monospace" font-size="10">筆跡位置</text>
+
+            <!-- Original green dot (fades as it runs) -->
+            <circle id="dotOrigin" cx="180" cy="242" r="9" fill="#2ea86f" opacity="1"></circle>
+
+            <!-- Separated slower band (yellowish) -->
+            <ellipse id="bandSlow" cx="180" cy="242" rx="14" ry="8" fill="#d9c64f" opacity="0"></ellipse>
+
+            <!-- Separated faster band (blue) -->
+            <ellipse id="bandFast" cx="180" cy="242" rx="16" ry="10" fill="#2994ff" opacity="0"></ellipse>
+
+            <!-- Label pointers (appear after run) -->
+            <g id="resultLabels" opacity="0">
+              <line x1="198" y1="104" x2="262" y2="104" stroke="#38d9e8" stroke-width="1"></line>
+              <text x="268" y="100" fill="#eef4fa" font-size="12" font-family="sans-serif">藍色</text>
+              <text x="268" y="114" fill="#38d9e8" font-size="10" font-family="monospace">跑較快・停較上</text>
+
+              <line x1="196" y1="176" x2="262" y2="176" stroke="#8ea3b8" stroke-width="1"></line>
+              <text x="268" y="172" fill="#eef4fa" font-size="12" font-family="sans-serif">其他顏料</text>
+              <text x="268" y="186" fill="#8ea3b8" font-size="10" font-family="monospace">跑較慢・停較下</text>
+            </g>
+
+            <!-- Petri dish -->
+            <path d="M 64 268 L 64 316 L 296 316 L 296 268" fill="none" stroke="rgba(238,244,250,0.6)" stroke-width="1.5"></path>
+            <rect x="65" y="268" width="230" height="47" fill="rgba(56,217,232,0.16)"></rect>
+            <text x="180" y="338" text-anchor="middle" fill="#8ea3b8" font-family="monospace" font-size="11">PETRI DISH · WATER ≈ 1/2 HEIGHT</text>
+          </svg>
+          <div class="sim-caption" id="simStatus">狀態：尚未開始。點擊「開始模擬展開」觀察綠色筆跡分離過程。</div>
+        </div>
+      </section>
+
+      <!-- Slide 4: Scientific Principles -->
+      <section class="slide slide-4" data-time="SUGGESTED TIME · 3:00 – 4:15">
+        <div class="s4-header">
+          <div>
+            <div class="eyebrow">04 / SCIENTIFIC PRINCIPLES</div>
+            <h2 class="slide-title">為什麼會有這些現象？</h2>
+          </div>
+          <div class="mono-label">TWO MECHANISMS WORKING TOGETHER</div>
+        </div>
+
+        <div class="s4-columns">
+          <div class="principle-block">
+            <div class="p-num">01</div>
+            <h3>毛細現象（Capillary Action）</h3>
+            <p>
+              濾紙內部其實充滿了許多肉眼看不見的細小纖維縫隙。當濾紙尖端碰到培養皿裡的清水時，水分子會受到毛細力吸引，<strong>自己沿著這些細小縫隙往上爬升</strong>，形成「往上移動的水流」。
+            </p>
+            <div class="compare-line">
+              <div class="tag">作用</div>
+              <div><strong>把水往上帶</strong>，同時成為帶動顏料前進的載體。</div>
+            </div>
+          </div>
+
+          <div class="principle-block right">
+            <div class="p-num">02</div>
+            <h3>色層分析（溶解度與附著力差異）</h3>
+            <p>
+              水性綠色彩色筆並不是單一純色，而是<strong>好幾種顏料混合而成</strong>。當水流經過筆跡時，不同顏料溶於水的能力與黏附在濾紙上的力量不同，前進速度就會分開。
+            </p>
+            <div class="compare-line">
+              <div class="tag">跑得較快</div>
+              <div>較<strong>容易溶於水</strong>、較不黏濾紙的顏料（例如本次的<strong>藍色</strong>）→ <strong>停在比較上面</strong>。</div>
+            </div>
+            <div class="compare-line">
+              <div class="tag">跑得較慢</div>
+              <div>較不易溶於水或較容易黏在濾紙上的顏料 → <strong>留在比較下面</strong>。</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 5: Conclusion -->
+      <section class="slide slide-5" data-time="SUGGESTED TIME · 4:15 – 5:00">
+        <div>
+          <div class="eyebrow">05 / CONCLUSION</div>
+          <h2 class="s5-quote">
+            看起來只有一種顏色，<br>
+            其實藏著<em>不同的配方</em>。<br>
+            靠著<em>毛細現象</em>與<em>移動速度差異</em>，<br>
+            我們就能把它們一一拆解出來。
+          </h2>
+        </div>
+
+        <aside class="s5-aside">
+          <div class="s5-item">
+            <div class="k">TAKEAWAY 01 · 操作關鍵</div>
+            <p>濾紙摺成四等分直立放入培養皿，並保持水面低於筆跡，分離效果才會清楚。</p>
+          </div>
+          <div class="s5-item">
+            <div class="k">TAKEAWAY 02 · 現象重點</div>
+            <p>水會往上爬，綠色筆跡變淡後分離出不同顏色，其中藍色停在比較上方。</p>
+          </div>
+          <div class="s5-item">
+            <div class="k">TAKEAWAY 03 · 科學延伸</div>
+            <p>色層分析也能用來比較其他顏色的水性彩色筆，或是改用不同液體測試分離速度有什麼變化。</p>
+          </div>
+        </aside>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <footer class="bottombar">
+      <div class="page-indicator">
+        SLIDE <strong id="currentNum">1</strong> / 5
+      </div>
+      <div class="nav-actions">
+        <span class="hint-key">← / → / SPACE 翻頁</span>
+        <button class="btn" id="prevBtn">上一頁</button>
+        <button class="btn btn-primary" id="nextBtn">下一頁</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const total = slides.length;
+    let current = 0;
+
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const progressFill = document.getElementById('progressFill');
+    const currentNum = document.getElementById('currentNum');
+    const topCounter = document.getElementById('topCounter');
+    const timeGuide = document.getElementById('timeGuide');
+
+    function renderSlide(index) {
+      current = Math.max(0, Math.min(total - 1, index));
+      slides.forEach((s, i) => {
+        s.classList.toggle('active', i === current);
+      });
+      const pct = ((current + 1) / total) * 100;
+      progressFill.style.width = pct + '%';
+      currentNum.textContent = String(current + 1);
+      topCounter.textContent = String(current + 1).padStart(2, '0') + ' / ' + String(total).padStart(2, '0');
+      timeGuide.textContent = slides[current].dataset.time || '';
+      prevBtn.disabled = current === 0;
+      nextBtn.disabled = current === total - 1;
+    }
+
+    prevBtn.addEventListener('click', () => renderSlide(current - 1));
+    nextBtn.addEventListener('click', () => renderSlide(current + 1));
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+        e.preventDefault();
+        renderSlide(current + 1);
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        renderSlide(current - 1);
+      }
+    });
+
+    // Interactive Chromatography Simulation on Slide 3
+    const runSimBtn = document.getElementById('runSimBtn');
+    const resetSimBtn = document.getElementById('resetSimBtn');
+    const wetZone = document.getElementById('wetZone');
+    const waterFrontLine = document.getElementById('waterFrontLine');
+    const waterFrontLabel = document.getElementById('waterFrontLabel');
+    const dotOrigin = document.getElementById('dotOrigin');
+    const bandSlow = document.getElementById('bandSlow');
+    const bandFast = document.getElementById('bandFast');
+    const resultLabels = document.getElementById('resultLabels');
+    const simStatus = document.getElementById('simStatus');
+
+    let animFrame = null;
+
+    function resetSim() {
+      if (animFrame) cancelAnimationFrame(animFrame);
+      wetZone.setAttribute('y', '268');
+      wetZone.setAttribute('height', '25');
+      waterFrontLine.setAttribute('y1', '268');
+      waterFrontLine.setAttribute('y2', '268');
+      waterFrontLabel.setAttribute('y', '272');
+      dotOrigin.setAttribute('opacity', '1');
+      bandSlow.setAttribute('cy', '242');
+      bandSlow.setAttribute('opacity', '0');
+      bandFast.setAttribute('cy', '242');
+      bandFast.setAttribute('opacity', '0');
+      resultLabels.setAttribute('opacity', '0');
+      simStatus.textContent = '狀態：尚未開始。點擊「開始模擬展開」觀察綠色筆跡分離過程。';
+      runSimBtn.disabled = false;
+    }
+
+    function runSim() {
+      resetSim();
+      runSimBtn.disabled = true;
+      simStatus.textContent = '狀態：清水正透過毛細現象沿著濾紙往上移動⋯';
+      const duration = 2600;
+      const start = performance.now();
+
+      function tick(now) {
+        const raw = Math.min(1, (now - start) / duration);
+        const t = 1 - Math.pow(1 - raw, 3); // ease-out cubic
+
+        // Water climbs from 268 up to 64
+        const waterY = 268 - (268 - 64) * t;
+        wetZone.setAttribute('y', waterY.toFixed(1));
+        wetZone.setAttribute('height', (293 - waterY).toFixed(1));
+        waterFrontLine.setAttribute('y1', waterY.toFixed(1));
+        waterFrontLine.setAttribute('y2', waterY.toFixed(1));
+        waterFrontLabel.setAttribute('y', (waterY + 4).toFixed(1));
+
+        // When water passes baseline (242)
+        if (waterY < 242) {
+          const runP = Math.min(1, (242 - waterY) / (242 - 64));
+          dotOrigin.setAttribute('opacity', (1 - runP * 0.78).toFixed(2));
+          bandSlow.setAttribute('cy', (242 - 66 * runP).toFixed(1));
+          bandSlow.setAttribute('opacity', Math.min(0.82, runP * 1.1).toFixed(2));
+          bandFast.setAttribute('cy', (242 - 138 * runP).toFixed(1));
+          bandFast.setAttribute('opacity', Math.min(0.95, runP * 1.2).toFixed(2));
+        }
+
+        if (raw < 1) {
+          animFrame = requestAnimationFrame(tick);
+        } else {
+          resultLabels.setAttribute('opacity', '1');
+          simStatus.textContent = '展開完成：綠色筆跡變淡並分離，藍色跑得較快、停在比較上面。';
+          runSimBtn.disabled = false;
+        }
+      }
+
+      animFrame = requestAnimationFrame(tick);
+    }
+
+    runSimBtn.addEventListener('click', runSim);
+    resetSimBtn.addEventListener('click', resetSim);
+
+    renderSlide(0);
+  </script>
+</body>
+</html>

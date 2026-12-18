@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>濾紙色層分析與毛細現象｜科學探究報告</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --text: #eef4fb;
+      --muted: #8ea3c0;
+      --line: rgba(142, 163, 192, 0.24);
+      --accent: #38bdf8;
+      --font-display: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-display);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .deck {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      height: 56px;
+      padding: 0 4vw;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      flex-shrink: 0;
+      background: var(--bg);
+      z-index: 20;
+    }
+
+    .topbar .brand {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .topbar .meta {
+      display: flex;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .topbar .time-tag {
+      color: var(--accent);
+    }
+
+    .slides-viewport {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow-y: auto;
+      padding: 5vh 6vw;
+      display: flex;
+      align-items: center;
+    }
+
+    .slide {
+      display: none;
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+    }
+
+    .slide.active {
+      display: grid;
+      animation: fadeSlide 0.3s ease;
+    }
+
+    @keyframes fadeSlide {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Editorial Typography */
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-size: clamp(2.4rem, 5.5vw, 4.8rem);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+    }
+
+    h2 {
+      font-size: clamp(1.8rem, 3.4vw, 2.9rem);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      margin-bottom: 18px;
+    }
+
+    h3 {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    p {
+      font-size: clamp(0.98rem, 1.25vw, 1.1rem);
+      line-height: 1.75;
+      color: var(--muted);
+    }
+
+    .strong-text {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .rule {
+      width: 100%;
+      height: 1px;
+      background: var(--line);
+      margin: 22px 0;
+    }
+
+    /* Slide 1: Cover */
+    .slide-cover {
+      grid-template-columns: 1.35fr 0.65fr;
+      align-items: end;
+      gap: 48px;
+    }
+
+    .cover-main {
+      align-self: center;
+    }
+
+    .cover-sub {
+      margin-top: 24px;
+      max-width: 580px;
+      font-size: 1.15rem;
+      line-height: 1.7;
+      color: var(--muted);
+    }
+
+    .cover-aside {
+      border-left: 1px solid var(--line);
+      padding-left: 32px;
+      padding-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .stat-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stat-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .stat-value {
+      font-size: 1.05rem;
+      color: var(--text);
+    }
+
+    /* Slide 2: Purposes */
+    .slide-purpose {
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 6vw;
+      align-items: center;
+    }
+
+    .purpose-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .purpose-item {
+      display: grid;
+      grid-template-columns: 56px 1fr;
+      gap: 16px;
+      padding: 20px 0;
+      border-top: 1px solid var(--line);
+      align-items: baseline;
+    }
+
+    .purpose-item:last-child {
+      border-bottom: 1px solid var(--line);
+    }
+
+    .purpose-num {
+      font-family: var(--font-mono);
+      font-size: 1.1rem;
+      color: var(--accent);
+    }
+
+    .purpose-title {
+      font-size: 1.3rem;
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    /* Slide 3: Materials & Steps */
+    .slide-method {
+      grid-template-columns: 0.72fr 1.28fr;
+      gap: 5vw;
+      align-items: start;
+    }
+
+    .mat-list {
+      list-style: none;
+      border-top: 1px solid var(--line);
+      margin-top: 12px;
+    }
+
+    .mat-list li {
+      padding: 14px 0;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 1.05rem;
+    }
+
+    .mat-list li span:last-child {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .step-list {
+      display: flex;
+      flex-direction: column;
+      border-top: 1px solid var(--line);
+    }
+
+    .step-row {
+      display: grid;
+      grid-template-columns: 64px 1fr;
+      gap: 16px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--line);
+      align-items: baseline;
+    }
+
+    .step-code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent);
+      letter-spacing: 0.08em;
+    }
+
+    .step-desc {
+      font-size: 1.02rem;
+      color: var(--text);
+      line-height: 1.55;
+    }
+
+    .step-note {
+      display: block;
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* Slide 4: Observation & Interactive Demo */
+    .slide-observe {
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 5vw;
+      align-items: center;
+    }
+
+    .obs-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+      font-size: 0.96rem;
+    }
+
+    .obs-table th,
+    .obs-table td {
+      padding: 13px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .obs-table th {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      font-weight: 500;
+      border-top: 1px solid var(--line);
+    }
+
+    .obs-table td.layer-col {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+      width: 84px;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+
+    .sim-panel {
+      border-left: 1px solid var(--line);
+      padding-left: 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .sim-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--accent);
+      padding: 8px 16px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      background: var(--accent);
+      color: var(--bg);
+    }
+
+    .strips-stage {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      height: 220px;
+      align-items: end;
+      border-bottom: 2px solid var(--accent);
+      padding: 16px 8px 0;
+      position: relative;
+    }
+
+    .water-line-label {
+      position: absolute;
+      right: 0;
+      bottom: 6px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--accent);
+      letter-spacing: 0.08em;
+    }
+
+    .strip {
+      position: relative;
+      height: 100%;
+      background: rgba(238, 244, 251, 0.06);
+      border-left: 1px solid var(--line);
+      border-right: 1px solid var(--line);
+      border-top: 1px solid var(--line);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+
+    .strip-fill {
+      width: 100%;
+      height: 16%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: height 2.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .strips-stage.running .strip-fill {
+      height: 92%;
+    }
+
+    .band {
+      flex: 1;
+      width: 100%;
+      opacity: 0.9;
+    }
+
+    .strip-labels {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Slide 5: Principles */
+    .slide-principle {
+      grid-template-rows: auto 1fr;
+      gap: 28px;
+    }
+
+    .principle-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 36px;
+      border-top: 1px solid var(--line);
+      padding-top: 28px;
+    }
+
+    .principle-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .principle-index {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+    }
+
+    .principle-col h3 {
+      font-size: 1.45rem;
+      margin-bottom: 4px;
+    }
+
+    .speed-diagram {
+      margin-top: 12px;
+      border-top: 1px solid var(--line);
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 76px 1fr;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .bar-track {
+      height: 4px;
+      background: rgba(142, 163, 192, 0.2);
+      position: relative;
+    }
+
+    .bar-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      background: var(--accent);
+    }
+
+    /* Slide 6: Conclusion */
+    .slide-end {
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 6vw;
+      align-items: center;
+    }
+
+    .summary-points {
+      border-top: 1px solid var(--line);
+    }
+
+    .summary-row {
+      padding: 20px 0;
+      border-bottom: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: 36px 1fr;
+      gap: 14px;
+      align-items: baseline;
+    }
+
+    .summary-row span:first-child {
+      font-family: var(--font-mono);
+      color: var(--accent);
+      font-size: 13px;
+    }
+
+    /* Bottom Navigation */
+    .controls {
+      height: 64px;
+      padding: 0 4vw;
+      border-top: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+      flex-shrink: 0;
+      background: var(--bg);
+      z-index: 20;
+    }
+
+    .dots {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .dot-btn {
+      width: 28px;
+      height: 28px;
+      background: transparent;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .dot-btn.active {
+      border-color: var(--accent);
+      color: var(--bg);
+      background: var(--accent);
+      font-weight: 700;
+    }
+
+    .nav-btns {
+      display: flex;
+      gap: 10px;
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: 1px solid var(--line);
+      color: var(--text);
+      padding: 7px 16px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .nav-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    @media (max-width: 900px) {
+      .slide-cover,
+      .slide-purpose,
+      .slide-method,
+      .slide-observe,
+      .slide-end,
+      .principle-grid {
+        grid-template-columns: 1fr;
+        gap: 24px;
+      }
+      .cover-aside,
+      .sim-panel {
+        border-left: none;
+        border-top: 1px solid var(--line);
+        padding-left: 0;
+        padding-top: 20px;
+      }
+      .hint-text {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck">
+    <header class="topbar">
+      <div class="brand">LAB.REPORT / 科學探究簡報</div>
+      <div class="meta">
+        <span class="time-tag" id="slideTime">建議時間：0:30</span>
+        <span id="slideCounter">01 / 06</span>
+      </div>
+    </header>
+
+    <main class="slides-viewport">
+      <!-- Slide 1 -->
+      <section class="slide slide-cover active" data-time="建議時間：0:30">
+        <div class="cover-main">
+          <div class="eyebrow">ISSUE 01 — PAPER CHROMATOGRAPHY &amp; CAPILLARY ACTION</div>
+          <h1>濾紙色層分析<br />與毛細現象</h1>
+          <p class="cover-sub">
+            透過紅、橙、藍、綠四種彩色筆在濾紙上的吸水擴散實驗，觀察顏色拆解後的分層結構，以及水位上升速度與高度的變化規律。
+          </p>
+        </div>
+        <aside class="cover-aside">
+          <div class="stat-row">
+            <span class="stat-label">Target Duration</span>
+            <span class="stat-value">5 分鐘口頭發表（6 頁）</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Test Colors</span>
+            <span class="stat-value">紅、橙、藍、綠（4 色）</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Core Concepts</span>
+            <span class="stat-value">毛細現象・溶解度・地心引力</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Navigation</span>
+            <span class="stat-value">下方按鈕 / 頁碼 / 鍵盤 ← →</span>
+          </div>
+        </aside>
+      </section>
+
+      <!-- Slide 2 -->
+      <section class="slide slide-purpose" data-time="建議時間：0:45">
+        <div>
+          <div class="eyebrow">01 / RESEARCH PURPOSE</div>
+          <h2>這場實驗<br />想回答的四個問題</h2>
+          <p>
+            我們不只是看顏色「暈開」，而是把實驗拆解成「顏色變化」、「色素組成」、「上升速度」與「最終高度」四個觀察指標。
+          </p>
+        </div>
+        <div class="purpose-list">
+          <div class="purpose-item">
+            <span class="purpose-num">01</span>
+            <div class="purpose-title">顏色吸水後的變化</div>
+          </div>
+          <div class="purpose-item">
+            <span class="purpose-num">02</span>
+            <div class="purpose-title">顏色是由哪些顏色組成</div>
+          </div>
+          <div class="purpose-item">
+            <span class="purpose-num">03</span>
+            <div class="purpose-title">毛細現象在濾紙上的速度</div>
+          </div>
+          <div class="purpose-item">
+            <span class="purpose-num">04</span>
+            <div class="purpose-title">毛細現象在濾紙上的高度</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 3 -->
+      <section class="slide slide-method" data-time="建議時間：1:00">
+        <div>
+          <div class="eyebrow">02 / MATERIALS</div>
+          <h2>實驗材料</h2>
+          <ul class="mat-list">
+            <li><span>濾紙</span><span>1 張（折四等分）</span></li>
+            <li><span>彩色筆</span><span>紅、橙、藍、綠</span></li>
+            <li><span>培養皿</span><span>1 個</span></li>
+            <li><span>水</span><span>適量</span></li>
+          </ul>
+          <div class="rule"></div>
+          <p>
+            <span class="strong-text">關鍵控制：</span>倒水時水位不可超過顏色底部，避免色素直接溶入培養皿的水中，才能清楚觀察往上分離的過程。
+          </p>
+        </div>
+        <div>
+          <div class="eyebrow">03 / PROCEDURE</div>
+          <h2>操作步驟</h2>
+          <div class="step-list">
+            <div class="step-row">
+              <span class="step-code">STEP 01</span>
+              <div class="step-desc">將濾紙折三折，分成四等分。</div>
+            </div>
+            <div class="step-row">
+              <span class="step-code">STEP 02</span>
+              <div class="step-desc">摺好後把濾紙底部剪平（大約 1 到 5 公分）。</div>
+            </div>
+            <div class="step-row">
+              <span class="step-code">STEP 03</span>
+              <div class="step-desc">在剪好的四個區域分別畫上紅、橙、藍、綠四種顏色。</div>
+            </div>
+            <div class="step-row">
+              <span class="step-code">STEP 04</span>
+              <div class="step-desc">在培養皿中倒入水。
+                <span class="step-note">注意：水位高度不超過顏色底部。</span>
+              </div>
+            </div>
+            <div class="step-row">
+              <span class="step-code">STEP 05</span>
+              <div class="step-desc">將濾紙垂直放入培養皿的水中（顏色朝下）。</div>
+            </div>
+            <div class="step-row">
+              <span class="step-code">STEP 06</span>
+              <div class="step-desc">靜置觀察顏色分層與水位上升的變化。</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 4 -->
+      <section class="slide slide-observe" data-time="建議時間：1:10">
+        <div>
+          <div class="eyebrow">04 / OBSERVATIONS</div>
+          <h2>四種顏色的分層結果</h2>
+          <p>
+            吸水後，原本看起來單純的彩色筆顏色被拆解成不同層次；而且在速度與高度上呈現<span class="strong-text">「越矮越快、越高越慢」</span>的規律。
+          </p>
+          <table class="obs-table">
+            <thead>
+              <tr>
+                <th>層次</th>
+                <th>原色：紅</th>
+                <th>原色：橙</th>
+                <th>原色：藍</th>
+                <th>原色：綠</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="layer-col">第 1 層</td>
+                <td><span class="dot" style="background:#3b82f6"></span>藍</td>
+                <td><span class="dot" style="background:#3b82f6"></span>藍</td>
+                <td><span class="dot" style="background:#3b82f6"></span>藍</td>
+                <td><span class="dot" style="background:#3b82f6"></span>藍</td>
+              </tr>
+              <tr>
+                <td class="layer-col">第 2 層</td>
+                <td><span class="dot" style="background:#7c4a2d"></span>咖啡</td>
+                <td><span class="dot" style="background:#f97316"></span>橙</td>
+                <td><span class="dot" style="background:#4c1d95"></span>深紫</td>
+                <td><span class="dot" style="background:#16a34a"></span>綠</td>
+              </tr>
+              <tr>
+                <td class="layer-col">第 3 層</td>
+                <td><span class="dot" style="background:#991b1b"></span>深紅</td>
+                <td><span class="dot" style="background:#fdba74"></span>淺橙</td>
+                <td><span class="dot" style="background:#9333ea"></span>紫</td>
+                <td><span class="dot" style="background:#86efac"></span>淺綠</td>
+              </tr>
+              <tr>
+                <td class="layer-col">第 4 層</td>
+                <td><span class="dot" style="background:#ef4444"></span>紅</td>
+                <td><span class="dot" style="background:#ffedd5"></span>淺淺橙</td>
+                <td><span class="dot" style="background:#d8b4fe"></span>淺紫</td>
+                <td><span class="dot" style="background:#dcfce7"></span>淺淺綠</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="sim-panel">
+          <div class="sim-header">
+            <div>
+              <div class="eyebrow" style="margin-bottom:4px;">INTERACTIVE DEMO</div>
+              <h3>色層分離視覺示意</h3>
+            </div>
+            <button class="btn" id="runSimBtn" type="button" onclick="toggleSim()">開始模擬吸水</button>
+          </div>
+          <div class="strips-stage" id="stripsStage">
+            <div class="strip">
+              <div class="strip-fill">
+                <div class="band" style="background:#3b82f6;"></div>
+                <div class="band" style="background:#7c4a2d;"></div>
+                <div class="band" style="background:#991b1b;"></div>
+                <div class="band" style="background:#ef4444;"></div>
+              </div>
+            </div>
+            <div class="strip">
+              <div class="strip-fill">
+                <div class="band" style="background:#3b82f6;"></div>
+                <div class="band" style="background:#f97316;"></div>
+                <div class="band" style="background:#fdba74;"></div>
+                <div class="band" style="background:#ffedd5;"></div>
+              </div>
+            </div>
+            <div class="strip">
+              <div class="strip-fill">
+                <div class="band" style="background:#3b82f6;"></div>
+                <div class="band" style="background:#4c1d95;"></div>
+                <div class="band" style="background:#9333ea;"></div>
+                <div class="band" style="background:#d8b4fe;"></div>
+              </div>
+            </div>
+            <div class="strip">
+              <div class="strip-fill">
+                <div class="band" style="background:#3b82f6;"></div>
+                <div class="band" style="background:#16a34a;"></div>
+                <div class="band" style="background:#86efac;"></div>
+                <div class="band" style="background:#dcfce7;"></div>
+              </div>
+            </div>
+            <span class="water-line-label">WATER LINE</span>
+          </div>
+          <div class="strip-labels">
+            <span>紅</span>
+            <span>橙</span>
+            <span>藍</span>
+            <span>綠</span>
+          </div>
+          <p style="font-size:0.88rem;">
+            註：示意圖由上到下對應表格第 1 層（藍色）至第 4 層，點擊右上角按鈕可重播吸水擴散效果。
+          </p>
+        </div>
+      </section>
+
+      <!-- Slide 5 -->
+      <section class="slide slide-principle" data-time="建議時間：0:55">
+        <div>
+          <div class="eyebrow">05 / SCIENTIFIC PRINCIPLES</div>
+          <h2>為什麼會發生這些現象？</h2>
+        </div>
+        <div class="principle-grid">
+          <div class="principle-col">
+            <span class="principle-index">PRINCIPLE 01</span>
+            <h3>毛細現象</h3>
+            <p>
+              濾紙裡面有很多肉眼看不見的微小孔隙。水會沿著這些細小的縫隙產生向上的毛細力，所以不需要外力推動，水也能自己往濾紙上方爬。
+            </p>
+          </div>
+          <div class="principle-col">
+            <span class="principle-index">PRINCIPLE 02</span>
+            <h3>溶解度與濾紙抓力</h3>
+            <p>
+              彩色筆裡往往混合了多種色素。不同色素<span class="strong-text">溶解在水裡的程度</span>，以及<span class="strong-text">被濾紙纖維抓住的吸附力</span>不一樣，因此會被拆成好幾層、停在不同的高度。
+            </p>
+          </div>
+          <div class="principle-col">
+            <span class="principle-index">PRINCIPLE 03</span>
+            <h3>地心引力的阻力</h3>
+            <p>
+              當水越往高處爬，水柱的重量增加，受到<span class="strong-text">地心引力往下拉的力量</span>就越大，抵消了部分向上的毛細力，因此出現「越矮越快、越高越慢」。
+            </p>
+            <div class="speed-diagram">
+              <div class="bar-row">
+                <span>低處（快）</span>
+                <div class="bar-track"><div class="bar-fill" style="width:92%;"></div></div>
+              </div>
+              <div class="bar-row">
+                <span>中段（中）</span>
+                <div class="bar-track"><div class="bar-fill" style="width:55%;"></div></div>
+              </div>
+              <div class="bar-row">
+                <span>高處（慢）</span>
+                <div class="bar-track"><div class="bar-fill" style="width:24%;"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 6 -->
+      <section class="slide slide-end" data-time="建議時間：0:40">
+        <div>
+          <div class="eyebrow">06 / CONCLUSION</div>
+          <h2>實驗結論與總結</h2>
+          <p style="margin-top:16px;">
+            這次實驗讓我們親眼看見「毛細現象」與「色層分析」如何合作，把肉眼以為只有一種顏色的彩色筆，拆解出隱藏的色彩層次。
+          </p>
+        </div>
+        <div class="summary-points">
+          <div class="summary-row">
+            <span>01</span>
+            <p><span class="strong-text">顏色並非單一組成：</span>紅、橙、藍、綠吸水後皆分離出四個不同的色層，且都出現藍色層。</p>
+          </div>
+          <div class="summary-row">
+            <span>02</span>
+            <p><span class="strong-text">操作細節影響成敗：</span>水位不能超過顏色底部，色素才能順著濾紙往上爬而非直接溶進水裡。</p>
+          </div>
+          <div class="summary-row">
+            <span>03</span>
+            <p><span class="strong-text">速度隨高度遞減：</span>受地心引力往回拉的影響，水位越矮爬得越快，越高則越慢。</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="controls">
+      <div class="hint-text">鍵盤 ← / → / 空白鍵 翻頁</div>
+      <div class="dots" id="dotsWrap">
+        <button class="dot-btn active" type="button" onclick="goToSlide(0)">1</button>
+        <button class="dot-btn" type="button" onclick="goToSlide(1)">2</button>
+        <button class="dot-btn" type="button" onclick="goToSlide(2)">3</button>
+        <button class="dot-btn" type="button" onclick="goToSlide(3)">4</button>
+        <button class="dot-btn" type="button" onclick="goToSlide(4)">5</button>
+        <button class="dot-btn" type="button" onclick="goToSlide(5)">6</button>
+      </div>
+      <div class="nav-btns">
+        <button class="nav-btn" id="prevBtn" type="button" onclick="prevSlide()">← 上一頁</button>
+        <button class="nav-btn" id="nextBtn" type="button" onclick="nextSlide()">下一頁 →</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    var currentSlide = 0;
+
+    function getSlides() {
+      return document.querySelectorAll('.slide');
+    }
+
+    function updateDeck() {
+      var slides = getSlides();
+      var dots = document.querySelectorAll('.dot-btn');
+      var total = slides.length;
+
+      for (var i = 0; i < total; i++) {
+        if (i === currentSlide) {
+          slides[i].classList.add('active');
+        } else {
+          slides[i].classList.remove('active');
+        }
+      }
+
+      for (var j = 0; j < dots.length; j++) {
+        if (j === currentSlide) {
+          dots[j].classList.add('active');
+        } else {
+          dots[j].classList.remove('active');
+        }
+      }
+
+      var counter = document.getElementById('slideCounter');
+      var timeLabel = document.getElementById('slideTime');
+      var prevBtn = document.getElementById('prevBtn');
+      var nextBtn = document.getElementById('nextBtn');
+
+      var num = currentSlide + 1 < 10 ? '0' + (currentSlide + 1) : '' + (currentSlide + 1);
+      var tot = total < 10 ? '0' + total : '' + total;
+      if (counter) counter.textContent = num + ' / ' + tot;
+      if (timeLabel) timeLabel.textContent = slides[currentSlide].getAttribute('data-time') || '';
+      if (prevBtn) prevBtn.disabled = currentSlide === 0;
+      if (nextBtn) nextBtn.disabled = currentSlide === total - 1;
+    }
+
+    function goToSlide(index) {
+      var slides = getSlides();
+      if (index >= 0 && index < slides.length) {
+        currentSlide = index;
+        updateDeck();
+      }
+    }
+
+    function nextSlide() {
+      var slides = getSlides();
+      if (currentSlide < slides.length - 1) {
+        currentSlide += 1;
+        updateDeck();
+      }
+    }
+
+    function prevSlide() {
+      if (currentSlide > 0) {
+        currentSlide -= 1;
+        updateDeck();
+      }
+    }
+
+    function toggleSim() {
+      var stage = document.getElementById('stripsStage');
+      var btn = document.getElementById('runSimBtn');
+      if (!stage || !btn) return;
+      if (stage.classList.contains('running')) {
+        stage.classList.remove('running');
+        btn.textContent = '開始模擬吸水';
+      } else {
+        stage.classList.add('running');
+        btn.textContent = '重設水位';
+      }
+    }
+
+    document.addEventListener('keydown', function (e) {
+      var key = e.key || e.code;
+      if (key === 'ArrowRight' || key === 'PageDown' || key === ' ' || key === 'Spacebar') {
+        e.preventDefault();
+        nextSlide();
+      } else if (key === 'ArrowLeft' || key === 'PageUp') {
+        e.preventDefault();
+        prevSlide();
+      }
+    });
+
+    updateDeck();
+  </script>
+</body>
+</html>

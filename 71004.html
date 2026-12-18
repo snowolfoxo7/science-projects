@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>毛細現象：色層分析實驗互動手札</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入復古手札感字體：Noto Serif TC 與無襯線體 Inter / Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F7F3EB',
+            'paper-card': '#FDFBF7',
+            'ink-green': '#1F3A34',
+            'ink-brown': '#3A352F',
+            terracotta: '#C86446',
+            'terracotta-dark': '#A84E34',
+            'vintage-gold': '#A68A64',
+            'line-soft': '#DED6C6'
+          },
+          fontFamily: {
+            serif: ['"Noto Serif TC"', 'serif'],
+            sans: ['"Noto Sans TC"', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* 復古紙張微粒紋理背景 */
+    body {
+      background-color: #F7F3EB;
+      background-image:
+        radial-gradient(rgba(166, 138, 100, 0.14) 1px, transparent 0),
+        radial-gradient(rgba(31, 58, 52, 0.05) 1px, transparent 0);
+      background-size: 28px 28px;
+      background-position: 0 0, 14px 14px;
+      color: #3A352F;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    /* 手札雙層細邊框裝飾 */
+    .notebook-frame {
+      border: 1px solid #DED6C6;
+      box-shadow:
+        0 10px 30px -10px rgba(58, 53, 47, 0.12),
+        inset 0 0 0 6px #FDFBF7,
+        inset 0 0 0 7px rgba(166, 138, 100, 0.35);
+    }
+
+    /* 培養皿玻璃光澤感 */
+    .petri-dish {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(212, 236, 245, 0.45) 100%);
+      border: 2px solid rgba(154, 184, 196, 0.7);
+      border-top: none;
+      box-shadow:
+        inset 0 -8px 16px rgba(114, 165, 189, 0.22),
+        0 8px 18px -6px rgba(31, 58, 52, 0.16);
+    }
+
+    /* 濾紙纖維質感與柔和陰影 */
+    .filter-paper {
+      background-color: #FFFEFA;
+      background-image: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 3px,
+        rgba(166, 138, 100, 0.04) 3px,
+        rgba(166, 138, 100, 0.04) 4px
+      );
+      box-shadow:
+        0 12px 24px -10px rgba(58, 53, 47, 0.2),
+        0 0 0 1px rgba(166, 138, 100, 0.28);
+    }
+
+    /* 自訂適合平板手指拖曳的滑桿樣式 */
+    input[type="range"].vintage-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 14px;
+      border-radius: 9999px;
+      background: #E7DFCF;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].vintage-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #C86446;
+      border: 4px solid #FDFBF7;
+      box-shadow: 0 3px 10px rgba(58, 53, 47, 0.3);
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"].vintage-slider::-webkit-slider-thumb:active {
+      transform: scale(1.12);
+    }
+
+    input[type="range"].vintage-slider::-moz-range-thumb {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #C86446;
+      border: 4px solid #FDFBF7;
+      box-shadow: 0 3px 10px rgba(58, 53, 47, 0.3);
+    }
+
+    /* 色點羽化與向上毛細擴散效果 */
+    .pigment-trail {
+      filter: blur(1.2px);
+      transform-origin: bottom center;
+      will-change: height, opacity, transform;
+    }
+
+    /* 實驗水線微光 */
+    .water-front {
+      background: linear-gradient(
+        to top,
+        rgba(147, 197, 219, 0.24) 0%,
+        rgba(186, 224, 240, 0.18) 85%,
+        rgba(96, 156, 186, 0.35) 100%
+      );
+      border-top: 2px dashed rgba(86, 145, 174, 0.55);
+      will-change: height;
+    }
+
+    /* 平板按鈕按壓回饋 */
+    .touch-btn:active {
+      transform: translateY(2px) scale(0.985);
+    }
+  </style>
+</head>
+<body class="font-sans min-h-screen px-4 py-6 sm:px-6 md:px-10 md:py-8">
+
+  <!-- 主容器：適應平板直向與橫向 -->
+  <div class="max-w-5xl mx-auto notebook-frame bg-paper-card rounded-3xl p-5 sm:p-8 md:p-10">
+
+    <!-- 1. 標題區 -->
+    <header class="text-center border-b border-line-soft pb-6 mb-7">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#EFE9DC] text-ink-green text-xs sm:text-sm font-medium tracking-widest mb-3">
+        <span>自然科學實驗手札</span>
+        <span class="w-1.5 h-1.5 rounded-full bg-terracotta"></span>
+        <span>互動模擬</span>
+      </div>
+      <h1 class="font-serif text-3xl sm:text-4xl md:text-5xl font-black text-ink-green tracking-wide leading-tight">
+        毛細現象：色層分析實驗
+      </h1>
+      <p class="font-serif text-base sm:text-lg text-vintage-gold mt-2.5 tracking-wider">
+        濾紙實作與觀察記錄手札
+      </p>
+    </header>
+
+    <!-- 2. 核心互動模擬區 -->
+    <section class="mb-9">
+      <!-- 實驗模擬畫布與右側/下方控制面板 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
+
+        <!-- 模擬裝置視覺主角（培養皿 + 濾紙 + 四色層析動畫） -->
+        <div class="lg:col-span-7 flex flex-col items-center">
+          <div class="w-full max-w-md bg-[#F2ECE0] border border-line-soft rounded-3xl p-5 sm:p-6 relative overflow-hidden">
+            <!-- 角落手札編號裝飾 -->
+            <div class="flex justify-between items-center text-xs text-vintage-gold font-medium tracking-wider mb-3">
+              <span>FIG. 01 — 色層擴散模擬</span>
+              <span id="statusBadge" class="px-2.5 py-1 rounded-full bg-paper-card border border-line-soft text-ink-green">
+                準備就緒 (0.0 秒)
+              </span>
+            </div>
+
+            <!-- 垂直濾紙與培養皿區域 -->
+            <div class="relative w-full h-[360px] sm:h-[400px] flex flex-col items-center justify-end pt-3 pb-3 select-none">
+
+              <!-- 左側高度刻度（輔助觀察） -->
+              <div class="absolute left-1 sm:left-3 bottom-[84px] h-[250px] flex flex-col justify-between text-[11px] text-vintage-gold/80 font-mono pointer-events-none">
+                <span>10 cm</span>
+                <span>7.5</span>
+                <span>5.0</span>
+                <span>2.5</span>
+                <span>基線</span>
+              </div>
+
+              <!-- 濾紙主體（垂直立於培養皿中） -->
+              <div id="filterPaper" class="filter-paper relative w-[230px] sm:w-[270px] h-[310px] sm:h-[340px] rounded-t-2xl overflow-hidden z-10 flex flex-col justify-end">
+
+                <!-- 隨毛細作用上升的水線（層析液前緣） -->
+                <div id="waterFront" class="water-front absolute bottom-0 left-0 right-0 pointer-events-none z-10" style="height: 36px;"></div>
+
+                <!-- 濾紙上的四色層析軌道區（從基線往上長） -->
+                <div class="relative w-full h-full z-20 pointer-events-none">
+                  <!-- 基線（起始線）：距離底部 56px，高於水面 36px，符合正確實驗操作 -->
+                  <div class="absolute left-3 right-3 bottom-[56px] border-t-2 border-dashed border-ink-brown/45"></div>
+
+                  <!-- 四個色素擴散軌道：棕、藍、綠、黑 -->
+                  <div class="absolute inset-x-0 bottom-[56px] h-[230px] sm:h-[255px] grid grid-cols-4 items-end px-2 sm:px-3">
+
+                    <!-- 1. 棕色（擴散出紅／黃／褐層次） -->
+                    <div class="relative h-full flex flex-col items-center justify-end">
+                      <!-- 層析延伸色帶 -->
+                      <div id="trail-brown" class="pigment-trail w-9 sm:w-11 rounded-t-full opacity-0"
+                        style="height: 0px; background: linear-gradient(to top, rgba(92,52,25,0.92) 0%, rgba(168,94,38,0.85) 38%, rgba(214,142,48,0.75) 72%, rgba(242,208,92,0.55) 100%);">
+                      </div>
+                      <!-- 起始色點 -->
+                      <div class="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-[#5C3419] border border-white/40 shadow-sm translate-y-1/2 z-30"></div>
+                    </div>
+
+                    <!-- 2. 藍色（穩定向上擴散，尾端微帶淺藍） -->
+                    <div class="relative h-full flex flex-col items-center justify-end">
+                      <div id="trail-blue" class="pigment-trail w-9 sm:w-11 rounded-t-full opacity-0"
+                        style="height: 0px; background: linear-gradient(to top, rgba(24,78,150,0.9) 0%, rgba(36,118,204,0.85) 50%, rgba(92,182,235,0.72) 85%, rgba(165,222,250,0.55) 100%);">
+                      </div>
+                      <div class="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-[#184E96] border border-white/40 shadow-sm translate-y-1/2 z-30"></div>
+                    </div>
+
+                    <!-- 3. 綠色（分離出黃綠與藍綠層次） -->
+                    <div class="relative h-full flex flex-col items-center justify-end">
+                      <div id="trail-green" class="pigment-trail w-9 sm:w-11 rounded-t-full opacity-0"
+                        style="height: 0px; background: linear-gradient(to top, rgba(22,102,68,0.92) 0%, rgba(34,148,96,0.82) 45%, rgba(112,188,88,0.75) 78%, rgba(235,214,82,0.6) 100%);">
+                      </div>
+                      <div class="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-[#166644] border border-white/40 shadow-sm translate-y-1/2 z-30"></div>
+                    </div>
+
+                    <!-- 4. 黑色（展開後隱約分離出灰褐、藍紫與青藍） -->
+                    <div class="relative h-full flex flex-col items-center justify-end">
+                      <div id="trail-black" class="pigment-trail w-9 sm:w-11 rounded-t-full opacity-0"
+                        style="height: 0px; background: linear-gradient(to top, rgba(32,32,34,0.95) 0%, rgba(72,62,82,0.86) 35%, rgba(98,84,142,0.75) 68%, rgba(76,148,176,0.58) 90%, rgba(176,162,138,0.45) 100%);">
+                      </div>
+                      <div class="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-[#202022] border border-white/40 shadow-sm translate-y-1/2 z-30"></div>
+                    </div>
+                  </div>
+
+                  <!-- 顏色標籤（位於基線下方、水面之上或底部清晰顯示） -->
+                  <div class="absolute inset-x-0 bottom-[16px] grid grid-cols-4 text-center px-2 sm:px-3 text-xs sm:text-sm font-bold text-ink-brown/90">
+                    <span>棕</span>
+                    <span>藍</span>
+                    <span>綠</span>
+                    <span>黑</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 透明培養皿與層析液（水） -->
+              <div class="petri-dish relative w-[290px] sm:w-[340px] h-[44px] -mt-[38px] rounded-b-[28px] z-20 pointer-events-none flex items-end justify-center overflow-hidden">
+                <!-- 淺藍色液體層 -->
+                <div class="w-full h-[28px] bg-gradient-to-t from-[#7BB8D4]/45 to-[#B6DFF0]/35 border-t border-[#6EAEC9]/55"></div>
+              </div>
+              <div class="text-[11px] sm:text-xs text-vintage-gold mt-2 tracking-wide">
+                透明培養皿（內含少量清水作為層析液）
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 平板觸控操作面板 -->
+        <div class="lg:col-span-5 flex flex-col gap-5">
+
+          <!-- 倒數計時與進度條卡片 -->
+          <div class="bg-[#F2ECE0] border border-line-soft rounded-2xl p-5">
+            <div class="flex items-baseline justify-between mb-3">
+              <span class="font-serif text-lg font-bold text-ink-green">實驗計時</span>
+              <div class="font-mono text-3xl sm:text-4xl font-bold text-terracotta tabular-nums">
+                <span id="timeDisplay">0.0</span><span class="text-base text-ink-brown/70 ml-1">/ 10.0 秒</span>
+              </div>
+            </div>
+            <!-- 進度條 -->
+            <div class="w-full h-3.5 bg-[#E2D9C8] rounded-full overflow-hidden mb-5">
+              <div id="progressBar" class="h-full bg-gradient-to-r from-ink-green to-terracotta rounded-full transition-none" style="width: 0%;"></div>
+            </div>
+
+            <!-- 手動拖曳時間軸（適合平板手指來回拖曳觀察） -->
+            <label for="timeSlider" class="block text-sm font-medium text-ink-brown mb-2.5 flex justify-between">
+              <span>手動拖曳時間軸（自由觀察每秒變化）</span>
+            </label>
+            <input id="timeSlider" type="range" min="0" max="10" step="0.05" value="0" class="vintage-slider" />
+            <div class="flex justify-between text-xs text-vintage-gold mt-2 font-mono">
+              <span>0s 開始</span>
+              <span>5s</span>
+              <span>10s 完成</span>
+            </div>
+          </div>
+
+          <!-- 大面積平板觸控按鈕 -->
+          <div class="flex flex-col gap-3.5">
+            <button id="startBtn" type="button"
+              class="touch-btn w-full min-h-[64px] px-6 py-4 rounded-2xl bg-terracotta hover:bg-terracotta-dark text-white font-serif text-xl font-bold shadow-md transition-all flex items-center justify-center gap-3 cursor-pointer">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M8 5v14l11-7z"/>
+              </svg>
+              <span>開始擴散（10秒模擬）</span>
+            </button>
+
+            <button id="resetBtn" type="button"
+              class="touch-btn w-full min-h-[58px] px-6 py-3.5 rounded-2xl bg-paper-card hover:bg-[#EFE9DC] text-ink-green border-2 border-ink-green/35 font-serif text-lg font-bold transition-all flex items-center justify-center gap-2.5 cursor-pointer">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+                <path d="M3 3v5h5"/>
+              </svg>
+              <span>重置實驗</span>
+            </button>
+          </div>
+
+          <!-- 即時觀察提示 -->
+          <div class="bg-[#FDFBF7] border-l-4 border-vintage-gold rounded-r-xl px-4 py-3.5 text-sm text-ink-brown leading-relaxed">
+            <strong class="text-ink-green block mb-1">觀察小提示：</strong>
+            <span id="observationNote">點擊「開始擴散」或用手指拖曳上方時間軸，觀察四種色素在 0～10 秒間由下往上擴散的高度與顏色層次變化。</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 實驗步驟與原理卡片區（簡潔精煉） -->
+    <section class="border-t border-line-soft pt-7">
+      <h2 class="font-serif text-2xl font-bold text-ink-green mb-5 flex items-center gap-3">
+        <span class="w-2.5 h-6 rounded-full bg-terracotta inline-block"></span>
+        實驗步驟與科學原理
+      </h2>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- 步驟一 -->
+        <article class="bg-[#F2ECE0] border border-line-soft rounded-2xl p-5 flex flex-col">
+          <div class="text-xs font-bold tracking-widest text-terracotta mb-1.5">STEP 01</div>
+          <h3 class="font-serif text-xl font-bold text-ink-green mb-2">步驟一：第一次對摺</h3>
+          <p class="text-sm text-ink-brown leading-relaxed">
+            將圓形濾紙對摺成半圓形，並用手指輕輕壓出清晰的摺痕。
+          </p>
+        </article>
+
+        <!-- 步驟三 -->
+        <article class="bg-[#F2ECE0] border border-line-soft rounded-2xl p-5 flex flex-col">
+          <div class="text-xs font-bold tracking-widest text-terracotta mb-1.5">STEP 03</div>
+          <h3 class="font-serif text-xl font-bold text-ink-green mb-2">步驟三：垂直放入</h3>
+          <p class="text-sm text-ink-brown leading-relaxed">
+            將濾紙垂直放入培養皿中（注意水面不要直接淹過色點）。
+          </p>
+        </article>
+
+        <!-- 步驟四 -->
+        <article class="bg-[#F2ECE0] border border-line-soft rounded-2xl p-5 flex flex-col">
+          <div class="text-xs font-bold tracking-widest text-terracotta mb-1.5">STEP 04</div>
+          <h3 class="font-serif text-xl font-bold text-ink-green mb-2">步驟四：靜置觀察</h3>
+          <p class="text-sm text-ink-brown leading-relaxed">
+            放至 10 秒鐘，觀察水與四種顏色沿著濾紙往上爬升的現象。
+          </p>
+        </article>
+
+        <!-- 原理 -->
+        <article class="bg-ink-green text-paper rounded-2xl p-5 flex flex-col shadow-sm">
+          <div class="text-xs font-bold tracking-widest text-[#E5B887] mb-1.5">PRINCIPLE</div>
+          <h3 class="font-serif text-xl font-bold text-white mb-2">原理：毛細現象</h3>
+          <p class="text-sm text-paper/90 leading-relaxed">
+            液體會沿著濾紙纖維間的細小縫隙由下往上移動，並帶著不同溶解度的色素以不同速度向上擴散。
+          </p>
+        </article>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- 互動模擬控制腳本 -->
+  <script>
+    (function () {
+      const DURATION = 10; // 10 秒模擬
+      let currentTime = 0;
+      let isPlaying = false;
+      let rafId = null;
+      let lastTimestamp = null;
+
+      // 取得介面元素
+      const startBtn = document.getElementById('startBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const timeSlider = document.getElementById('timeSlider');
+      const timeDisplay = document.getElementById('timeDisplay');
+      const progressBar = document.getElementById('progressBar');
+      const statusBadge = document.getElementById('statusBadge');
+      const observationNote = document.getElementById('observationNote');
+
+      const waterFront = document.getElementById('waterFront');
+      const trailBrown = document.getElementById('trail-brown');
+      const trailBlue = document.getElementById('trail-blue');
+      const trailGreen = document.getElementById('trail-green');
+      const trailBlack = document.getElementById('trail-black');
+
+      // 緩動曲線：毛細作用初期較快、後期漸緩
+      function capillaryEase(p) {
+        return 1 - Math.pow(1 - p, 1.85);
+      }
+
+      // 根據當前時間（0～10秒）更新整個實驗畫面
+      function renderState(t) {
+        currentTime = Math.max(0, Math.min(DURATION, t));
+        const p = currentTime / DURATION;
+        const eased = capillaryEase(p);
+
+        // 更新文字與進度條
+        timeDisplay.textContent = currentTime.toFixed(1);
+        timeSlider.value = currentTime.toFixed(2);
+        progressBar.style.width = `${(p * 100).toFixed(2)}%`;
+
+        // 水線高度：從 36px（基線下）爬升至 285px
+        const waterHeight = 36 + eased * 252;
+        waterFront.style.height = `${waterHeight.toFixed(1)}px`;
+
+        // 色點開始擴散的延遲（水線碰到基線約在 0.8 秒左右）
+        const dyeStart = 0.08;
+        const dyeP = Math.max(0, Math.min(1, (p - dyeStart) / (1 - dyeStart)));
+        const dyeEased = capillaryEase(dyeP);
+
+        // 四種顏色各自的最大高度與層析變化
+        // 棕：擴散高度中等偏高，顯出紅/黃/褐感
+        trailBrown.style.height = `${(dyeEased * 178).toFixed(1)}px`;
+        trailBrown.style.opacity = dyeP > 0 ? Math.min(0.95, 0.25 + dyeP * 0.9).toFixed(2) : '0';
+
+        // 藍：爬升速度最快、最高
+        trailBlue.style.height = `${(dyeEased * 222).toFixed(1)}px`;
+        trailBlue.style.opacity = dyeP > 0 ? Math.min(0.95, 0.25 + dyeP * 0.9).toFixed(2) : '0';
+
+        // 綠：次高，微帶黃藍層次
+        trailGreen.style.height = `${(dyeEased * 198).toFixed(1)}px`;
+        trailGreen.style.opacity = dyeP > 0 ? Math.min(0.95, 0.25 + dyeP * 0.9).toFixed(2) : '0';
+
+        // 黑：展開寬厚，分離出灰褐、藍紫、青藍層次
+        trailBlack.style.height = `${(dyeEased * 160).toFixed(1)}px`;
+        trailBlack.style.opacity = dyeP > 0 ? Math.min(0.96, 0.28 + dyeP * 0.9).toFixed(2) : '0';
+
+        // 狀態徽章與動態觀察文字
+        if (currentTime === 0) {
+          statusBadge.textContent = '準備就緒 (0.0 秒)';
+          observationNote.textContent = '點擊「開始擴散」或用手指拖曳上方時間軸，觀察四種色素在 0～10 秒間由下往上擴散的高度與顏色層次變化。';
+        } else if (currentTime < 1.2) {
+          statusBadge.textContent = `模擬中 (${currentTime.toFixed(1)} 秒)`;
+          observationNote.textContent = '清水透過毛細現象沿著濾紙纖維往上爬升，剛接觸到起始線上的四個色點。';
+        } else if (currentTime < 5.5) {
+          statusBadge.textContent = `擴散中 (${currentTime.toFixed(1)} 秒)`;
+          observationNote.textContent = '水帶著色素向上移動！藍色爬升最快，棕色與綠色開始暈開，隱約出現黃褐與黃綠層次。';
+        } else if (currentTime < DURATION) {
+          statusBadge.textContent = `分離中 (${currentTime.toFixed(1)} 秒)`;
+          observationNote.textContent = '黑色開始明顯展開出灰褐與藍紫調，不同溶解度的色素已拉開高低差距。';
+        } else {
+          statusBadge.textContent = '實驗完成 (10.0 秒)';
+          observationNote.textContent = '10 秒完成！你可以用手指左右拖曳時間軸，反覆比較每秒的擴散高度與色層變化。';
+        }
+      }
+
+      // 動畫迴圈
+      function step(timestamp) {
+        if (!isPlaying) return;
+        if (lastTimestamp === null) {
+          lastTimestamp = timestamp;
+        }
+        const deltaSec = (timestamp - lastTimestamp) / 1000;
+        lastTimestamp = timestamp;
+
+        const nextTime = currentTime + deltaSec;
+        if (nextTime >= DURATION) {
+          renderState(DURATION);
+          stopAnimation();
+          return;
+        }
+
+        renderState(nextTime);
+        rafId = requestAnimationFrame(step);
+      }
+
+      function stopAnimation() {
+        isPlaying = false;
+        lastTimestamp = null;
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        startBtn.innerHTML = `
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5v14l11-7z"/>
+          </svg>
+          <span>${currentTime >= DURATION ? '重新播放（10秒模擬）' : '開始擴散（10秒模擬）'}</span>
+        `;
+      }
+
+      function startAnimation() {
+        if (isPlaying) {
+          stopAnimation();
+          return;
+        }
+        if (currentTime >= DURATION) {
+          renderState(0);
+        }
+        isPlaying = true;
+        lastTimestamp = null;
+        startBtn.innerHTML = `
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+          </svg>
+          <span>暫停模擬</span>
+        `;
+        rafId = requestAnimationFrame(step);
+      }
+
+      function resetExperiment() {
+        stopAnimation();
+        renderState(0);
+      }
+
+      // 綁定平板觸控與滑鼠事件
+      startBtn.addEventListener('click', startAnimation);
+      resetBtn.addEventListener('click', resetExperiment);
+
+      // 手動拖曳時間軸：立即停止自動播放並顯示該秒數狀態
+      timeSlider.addEventListener('input', function (e) {
+        if (isPlaying) {
+          stopAnimation();
+        }
+        renderState(parseFloat(e.target.value));
+      });
+
+      // 初始化
+      renderState(0);
+    })();
+  </script>
+</body>
+</html>

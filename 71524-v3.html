@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>濾紙色層分析｜科學任務檔案</title>
+<style>
+  :root {
+    --bg: #070B16;
+    --surface: #0F172A;
+    --fg: #F8FAFC;
+    --muted: #94A3B8;
+    --line: rgba(148, 163, 184, 0.25);
+    --accent: #38BDF8;
+    --c-green: #22C55E;
+    --c-yellow: #EAB308;
+    --c-blue: #38BDF8;
+    --c-purple: #A855F7;
+    --c-orange: #F97316;
+    --c-brown: #D97706;
+    --c-black: #64748B;
+    --spectrum: linear-gradient(90deg, #22C55E 0%, #EAB308 22%, #38BDF8 45%, #A855F7 68%, #F97316 86%, #B45309 100%);
+    --font-sans: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Retro Pixel Grid Backdrop */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(to right, rgba(56, 189, 248, 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(56, 189, 248, 0.06) 1px, transparent 1px);
+    background-size: 32px 32px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Subtle CRT Scanline Overlay */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.015) 0px,
+      rgba(255, 255, 255, 0.015) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+    pointer-events: none;
+    z-index: 80;
+  }
+
+  /* Color-Coded Side Strip Decoration */
+  .side-spectrum {
+    position: fixed;
+    left: 0;
+    top: 52px;
+    bottom: 64px;
+    width: 5px;
+    background: linear-gradient(180deg, #22C55E 0%, #EAB308 20%, #38BDF8 45%, #A855F7 68%, #F97316 86%, #B45309 100%);
+    z-index: 95;
+  }
+
+  /* Game HUD Top Bar */
+  .hud-top {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 48px;
+    padding: 0 clamp(20px, 5vw, 56px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--line);
+    background: rgba(7, 11, 22, 0.96);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    z-index: 100;
+  }
+
+  .hud-tag {
+    color: var(--fg);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .color-dots {
+    display: inline-flex;
+    gap: 5px;
+    align-items: center;
+  }
+
+  .color-dots span {
+    width: 9px;
+    height: 9px;
+    display: inline-block;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+  }
+
+  .hud-score {
+    color: var(--muted);
+    display: flex;
+    gap: 18px;
+    align-items: center;
+  }
+
+  .hud-score strong {
+    color: var(--c-blue);
+  }
+
+  /* Spectrum XP / Progress Bar */
+  .xp-track {
+    position: fixed;
+    top: 48px;
+    left: 0;
+    width: 100%;
+    height: 5px;
+    background: rgba(148, 163, 184, 0.16);
+    z-index: 100;
+  }
+
+  .xp-fill {
+    height: 100%;
+    width: 14.28%;
+    background: var(--spectrum);
+    transition: width 0.35s steps(12, end);
+  }
+
+  /* Color-Coded Corner Brackets */
+  .bracket {
+    position: fixed;
+    width: 24px;
+    height: 24px;
+    border-style: solid;
+    pointer-events: none;
+    z-index: 90;
+  }
+  .b-tl { top: 68px; left: 22px; border-width: 3px 0 0 3px; border-color: var(--c-green); }
+  .b-tr { top: 68px; right: 22px; border-width: 3px 3px 0 0; border-color: var(--c-blue); }
+  .b-bl { bottom: 80px; left: 22px; border-width: 0 0 3px 3px; border-color: var(--c-orange); }
+  .b-br { bottom: 80px; right: 22px; border-width: 0 3px 3px 0; border-color: var(--c-purple); }
+
+  /* Deck & Slides */
+  .deck {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    z-index: 10;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 84px clamp(32px, 8vw, 120px) 96px;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(10px);
+    transition: opacity 0.35s ease, transform 0.35s ease, visibility 0.35s;
+    overflow-y: auto;
+  }
+
+  .slide.active {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+  }
+
+  /* Large Stage Watermark */
+  .stage-watermark {
+    position: absolute;
+    right: clamp(28px, 7vw, 110px);
+    top: 86px;
+    font-family: var(--font-mono);
+    font-size: clamp(4.8rem, 11vw, 9.5rem);
+    font-weight: 700;
+    line-height: 1;
+    opacity: 0.1;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  /* Stage Label */
+  .stage-label {
+    font-family: var(--font-mono);
+    font-size: 0.84rem;
+    letter-spacing: 0.16em;
+    color: var(--c-blue);
+    margin-bottom: 16px;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .stage-label::before {
+    content: "[>]";
+    font-weight: 700;
+  }
+
+  .stage-label::after {
+    content: "";
+    width: 56px;
+    height: 2px;
+    background: var(--spectrum);
+  }
+
+  h1 {
+    font-size: clamp(2.3rem, 5.2vw, 4.3rem);
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    margin-bottom: 22px;
+  }
+
+  h2 {
+    font-size: clamp(1.75rem, 3.5vw, 2.8rem);
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 18px;
+  }
+
+  h3 {
+    font-size: 1.28rem;
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+
+  .lead {
+    font-size: clamp(1.02rem, 1.5vw, 1.22rem);
+    line-height: 1.75;
+    color: var(--muted);
+    max-width: 64ch;
+  }
+
+  .divider {
+    width: 100%;
+    height: 2px;
+    background: var(--spectrum);
+    margin: 24px 0;
+    opacity: 0.85;
+  }
+
+  /* Grid */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: clamp(28px, 5vw, 68px);
+    align-items: start;
+    width: 100%;
+    margin-top: 10px;
+  }
+
+  /* Quest / Stat Row */
+  .stat-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 40px;
+    border-top: 1px solid var(--line);
+    padding-top: 22px;
+    margin-top: 38px;
+    font-family: var(--font-mono);
+  }
+
+  .stat-k {
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    color: var(--c-blue);
+    margin-bottom: 6px;
+  }
+
+  .stat-v {
+    font-size: 1.02rem;
+    color: var(--fg);
+  }
+
+  /* Spectrum Color Bar Badge */
+  .color-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .c-badge {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    padding: 5px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(15, 23, 42, 0.85);
+  }
+
+  .c-badge i {
+    width: 10px;
+    height: 10px;
+    display: inline-block;
+  }
+
+  /* Interactive Quest List */
+  .quest-list {
+    list-style: none;
+    border-top: 1px solid var(--line);
+  }
+
+  .quest-item {
+    display: grid;
+    grid-template-columns: 92px 1fr;
+    gap: 14px;
+    padding: 16px 12px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    border-left: 3px solid transparent;
+    cursor: pointer;
+    transition: background 0.18s, border-color 0.18s;
+  }
+
+  .quest-item:hover {
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  .quest-item.active {
+    background: rgba(56, 189, 248, 0.12);
+    border-left-color: var(--c-blue);
+    border-bottom-color: var(--c-blue);
+  }
+
+  .quest-item[data-step="0"].active { border-left-color: var(--c-green); border-bottom-color: var(--c-green); background: rgba(34, 197, 94, 0.1); }
+  .quest-item[data-step="1"].active { border-left-color: var(--c-yellow); border-bottom-color: var(--c-yellow); background: rgba(234, 179, 8, 0.1); }
+  .quest-item[data-step="2"].active { border-left-color: var(--c-blue); border-bottom-color: var(--c-blue); background: rgba(56, 189, 248, 0.12); }
+  .quest-item[data-step="3"].active { border-left-color: var(--c-orange); border-bottom-color: var(--c-orange); background: rgba(249, 115, 22, 0.12); }
+
+  .quest-code {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    color: var(--c-blue);
+    padding-top: 2px;
+  }
+
+  .quest-title {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .quest-desc {
+    font-size: 0.92rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  /* Game-style Buttons */
+  .btn {
+    appearance: none;
+    background: transparent;
+    color: var(--fg);
+    border: 2px solid var(--c-blue);
+    padding: 10px 20px;
+    font-family: var(--font-mono);
+    font-size: 0.84rem;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  .btn:hover, .btn.active {
+    background: var(--c-blue);
+    color: #070B16;
+    font-weight: 700;
+  }
+
+  .btn-ghost {
+    border-color: var(--line);
+    color: var(--muted);
+  }
+
+  .btn-ghost:hover {
+    border-color: var(--fg);
+    color: var(--fg);
+    background: transparent;
+  }
+
+  .btn[data-c="green"] { border-color: var(--c-green); color: #86efac; }
+  .btn[data-c="green"].active, .btn[data-c="green"]:hover { background: var(--c-green); color: #052e16; }
+
+  .btn[data-c="black"] { border-color: var(--c-purple); color: #d8b4fe; }
+  .btn[data-c="black"].active, .btn[data-c="black"]:hover { background: var(--c-purple); color: #070B16; }
+
+  .btn[data-c="blue"] { border-color: var(--c-blue); color: #7dd3fc; }
+  .btn[data-c="blue"].active, .btn[data-c="blue"]:hover { background: var(--c-blue); color: #070B16; }
+
+  .btn[data-c="brown"] { border-color: var(--c-orange); color: #fdba74; }
+  .btn[data-c="brown"].active, .btn[data-c="brown"]:hover { background: var(--c-orange); color: #070B16; }
+
+  /* Simulator Console */
+  .sim-console {
+    position: relative;
+    width: 100%;
+    max-width: 460px;
+    height: 316px;
+    border: 2px solid var(--c-blue);
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    overflow: hidden;
+  }
+
+  .sim-tag {
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: var(--c-green);
+    letter-spacing: 0.12em;
+    z-index: 6;
+  }
+
+  .sim-ruler {
+    position: absolute;
+    left: 8px;
+    top: 24px;
+    bottom: 36px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    color: var(--muted);
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  .water-line {
+    position: absolute;
+    bottom: 30px;
+    left: 0;
+    right: 0;
+    height: 0;
+    border-top: 2px dashed rgba(56, 189, 248, 0.9);
+    background: rgba(56, 189, 248, 0.14);
+    transition: height 2.2s linear;
+    pointer-events: none;
+  }
+
+  .lanes {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    height: 100%;
+    padding: 24px 20px 30px 48px;
+  }
+
+  .lane {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    border-right: 1px dashed rgba(148, 163, 184, 0.2);
+  }
+
+  .lane:last-child { border-right: none; }
+
+  .lane-lbl {
+    position: absolute;
+    bottom: -24px;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--fg);
+  }
+
+  .dot {
+    width: 14px;
+    height: 14px;
+    margin-bottom: 18px;
+    position: relative;
+    z-index: 3;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+  }
+
+  .bar {
+    position: absolute;
+    bottom: 24px;
+    width: 20px;
+    height: 0;
+    transition: height 2.4s steps(24, end);
+  }
+
+  .sim-console.running .water-line { height: 234px; }
+  .sim-console.running .b-green { height: 186px; }
+  .sim-console.running .b-black { height: 194px; }
+  .sim-console.running .b-blue  { height: 214px; }
+  .sim-console.running .b-brown { height: 190px; }
+
+  .b-green { background: linear-gradient(to top, #15803d 0%, #eab308 55%, #38bdf8 100%); }
+  .b-black { background: linear-gradient(to top, #1e293b 0%, #f97316 32%, #a855f7 68%, #38bdf8 100%); }
+  .b-blue  { background: linear-gradient(to top, #2563eb 0%, #38bdf8 100%); }
+  .b-brown { background: linear-gradient(to top, #92400e 0%, #f97316 52%, #38bdf8 100%); }
+
+  .dish {
+    height: 30px;
+    border-top: 2px solid var(--c-blue);
+    background: rgba(56, 189, 248, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--fg);
+    letter-spacing: 0.12em;
+    z-index: 4;
+  }
+
+  /* Inventory / Color Tabs */
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-bottom: 16px;
+    border-bottom: 1px dashed var(--line);
+    margin-bottom: 24px;
+  }
+
+  .panel {
+    display: none;
+    border-left: 4px solid var(--c-blue);
+    padding-left: 24px;
+  }
+  .panel.active { display: block; }
+  #p-green { border-left-color: var(--c-green); }
+  #p-black { border-left-color: var(--c-purple); }
+  #p-blue  { border-left-color: var(--c-blue); }
+  #p-brown { border-left-color: var(--c-orange); }
+
+  .loot-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    font-size: 1.02rem;
+  }
+
+  .swatch {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+  }
+
+  /* Skill / Principle Split */
+  .skill-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 36px;
+    border-top: 2px solid var(--line);
+    padding-top: 26px;
+    margin-top: 18px;
+  }
+
+  .skill-item:first-child h3 { color: var(--c-green); font-family: var(--font-mono); }
+  .skill-item:last-child h3 { color: var(--c-orange); font-family: var(--font-mono); }
+  .skill-item p { color: var(--muted); line-height: 1.75; }
+
+  /* Bottom Navigation */
+  .nav-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 64px;
+    padding: 0 clamp(20px, 6vw, 80px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 2px solid var(--line);
+    background: rgba(7, 11, 22, 0.98);
+    z-index: 100;
+  }
+
+  .nav-counter {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+  }
+
+  .nav-counter strong { color: var(--c-blue); }
+
+  .nav-actions {
+    display: flex;
+    gap: 12px;
+  }
+
+  @media (max-width: 820px) {
+    .grid-2, .skill-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="side-spectrum"></div>
+
+<header class="hud-top">
+  <div class="hud-tag">
+    <span class="color-dots">
+      <span style="background:#22C55E;"></span>
+      <span style="background:#334155;"></span>
+      <span style="background:#38BDF8;"></span>
+      <span style="background:#B45309;"></span>
+    </span>
+    MISSION // CHROMATOGRAPHY
+  </div>
+  <div class="hud-score">
+    <span>LAB <strong>04-COLOR</strong></span>
+    <span>STAGE <strong id="hudStage">01</strong>/07</span>
+  </div>
+</header>
+<div class="xp-track"><div class="xp-fill" id="xpFill"></div></div>
+
+<div class="bracket b-tl"></div>
+<div class="bracket b-tr"></div>
+<div class="bracket b-bl"></div>
+<div class="bracket b-br"></div>
+
+<main class="deck">
+
+  <!-- STAGE 1 -->
+  <section class="slide active">
+    <div class="stage-watermark" style="color:var(--c-blue);">01</div>
+    <div class="stage-label">STAGE 01 · MISSION BRIEF</div>
+    <h1>水往上爬的時候，<br>顏色為什麼會分開？</h1>
+    <p class="lead">
+      歡迎來到「濾紙色層分析」科學關卡。一起探索毛細現象如何把隱藏在彩色筆裡的色素分解出來。
+    </p>
+    <div class="color-pills">
+      <span class="c-badge"><i style="background:#22C55E;"></i>綠</span>
+      <span class="c-badge"><i style="background:#1E293B; border:1px solid #94A3B8;"></i>黑</span>
+      <span class="c-badge"><i style="background:#38BDF8;"></i>藍</span>
+      <span class="c-badge"><i style="background:#B45309;"></i>棕</span>
+    </div>
+    <div class="stat-row">
+      <div><div class="stat-k">TARGET</div><div class="stat-v">濾紙色層分析</div></div>
+      <div><div class="stat-k">KEY SKILL</div><div class="stat-v">毛細現象分離</div></div>
+    </div>
+  </section>
+
+  <!-- STAGE 2 -->
+  <section class="slide">
+    <div class="stage-watermark" style="color:var(--c-green);">02</div>
+    <div class="stage-label">STAGE 02 · INVENTORY</div>
+    <h2>實驗裝備與設計重點</h2>
+    <div class="grid-2">
+      <ul class="quest-list">
+        <li class="quest-item active" data-step="0" style="cursor:default;">
+          <span class="quest-code" style="color:var(--c-green);">ITEM 01</span>
+          <div>
+            <div class="quest-title">濾紙</div>
+            <div class="quest-desc">折成四等分並剪掉底部，讓它能穩穩立在培養皿裡。</div>
+          </div>
+        </li>
+        <li class="quest-item" style="cursor:default; border-left:3px solid var(--c-yellow);">
+          <span class="quest-code" style="color:var(--c-yellow);">ITEM 02</span>
+          <div>
+            <div class="quest-title">水溶性彩色筆</div>
+            <div class="quest-desc">綠、黑、藍、棕四色，畫在四等分下方且保持等高。</div>
+          </div>
+        </li>
+        <li class="quest-item" style="cursor:default; border-left:3px solid var(--c-blue);">
+          <span class="quest-code" style="color:var(--c-blue);">ITEM 03</span>
+          <div>
+            <div class="quest-title">培養皿與水</div>
+            <div class="quest-desc">裝入約一半的水，負責帶動色素往上移動。</div>
+          </div>
+        </li>
+      </ul>
+      <div>
+        <div class="stage-label" style="margin-top:8px;">RULE</div>
+        <h3>為什麼要畫在「等高」？</h3>
+        <p class="lead" style="font-size:1.04rem;">
+          讓四種顏色從同一個起跑線出發，之後比較它們被水帶上去的高度與分解出的顏色時，結果才公平！
+        </p>
+        <div class="divider"></div>
+        <p style="font-family:var(--font-mono); font-size:0.8rem; color:var(--c-green);">
+          // STATUS: BASELINE LOCKED
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- STAGE 3 -->
+  <section class="slide">
+    <div class="stage-watermark" style="color:var(--c-yellow);">03</div>
+    <div class="stage-label">STAGE 03 · QUEST LOG</div>
+    <h2>操作步驟與真實紀錄</h2>
+    <p class="lead" style="margin-bottom:14px;">點擊左側任務項目，查看操作細節。</p>
+    <div class="grid-2">
+      <ul class="quest-list" id="questList">
+        <li class="quest-item active" data-step="0">
+          <span class="quest-code" style="color:var(--c-green);">STEP 01</span>
+          <div><div class="quest-title">折疊並剪平濾紙底部</div></div>
+        </li>
+        <li class="quest-item" data-step="1">
+          <span class="quest-code" style="color:var(--c-yellow);">STEP 02</span>
+          <div><div class="quest-title">等高標記綠、黑、藍、棕</div></div>
+        </li>
+        <li class="quest-item" data-step="2">
+          <span class="quest-code" style="color:var(--c-blue);">STEP 03</span>
+          <div><div class="quest-title">裝半滿水並立著放入</div></div>
+        </li>
+        <li class="quest-item" data-step="3">
+          <span class="quest-code" style="color:var(--c-orange);">LOG !</span>
+          <div><div class="quest-title">真實操作小插曲</div></div>
+        </li>
+      </ul>
+      <div style="padding-top:8px;">
+        <div class="stage-label" id="qLabel">STEP 01 · 細節</div>
+        <h3 id="qTitle" style="font-size:1.6rem; margin-bottom:12px;">折成四等分並剪掉底部</h3>
+        <p id="qDesc" class="lead" style="font-size:1.05rem;">
+          先把濾紙折成四等分劃出四條賽道，並把底部剪平，讓濾紙可以穩穩立在培養皿中。
+        </p>
+        <div class="divider"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STAGE 4 -->
+  <section class="slide">
+    <div class="stage-watermark" style="color:var(--c-blue);">04</div>
+    <div class="stage-label">STAGE 04 · SIMULATOR</div>
+    <h2>現象重現：啟動分析儀</h2>
+    <div class="grid-2" style="align-items:center;">
+      <div>
+        <p class="lead" style="margin-bottom:20px;">
+          按下「<strong>START 模擬</strong>」，看四種顏色如何在濾紙賽道上同時往上爬並分層！
+        </p>
+        <div style="display:flex; gap:12px; margin-bottom:22px;">
+          <button class="btn" id="runSim">▶ START 模擬</button>
+          <button class="btn btn-ghost" id="resetSim">↺ RESET</button>
+        </div>
+        <p style="font-size:0.96rem; color:var(--muted); line-height:1.8;">
+          • 每一種顏色都跟著水往上移動。<br>
+          • 綠、黑、棕被拆解成多種不同的顏色。<br>
+          • <strong style="color:var(--c-blue);">藍色</strong> 跑到最高（高一點點）！
+        </p>
+      </div>
+      <div class="sim-console" id="simConsole">
+        <div class="sim-tag">SYS: READY</div>
+        <div class="sim-ruler">
+          <span>LV.5</span><span>LV.4</span><span>LV.3</span><span>LV.2</span><span>LV.1</span>
+        </div>
+        <div class="water-line"></div>
+        <div class="lanes">
+          <div class="lane">
+            <div class="bar b-green"></div>
+            <div class="dot" style="background:#22C55E;"></div>
+            <span class="lane-lbl" style="color:#86efac;">綠</span>
+          </div>
+          <div class="lane">
+            <div class="bar b-black"></div>
+            <div class="dot" style="background:#1e293b;"></div>
+            <span class="lane-lbl" style="color:#d8b4fe;">黑</span>
+          </div>
+          <div class="lane">
+            <div class="bar b-blue"></div>
+            <div class="dot" style="background:#38BDF8;"></div>
+            <span class="lane-lbl" style="color:#7dd3fc;">藍</span>
+          </div>
+          <div class="lane">
+            <div class="bar b-brown"></div>
+            <div class="dot" style="background:#B45309;"></div>
+            <span class="lane-lbl" style="color:#fdba74;">棕</span>
+          </div>
+        </div>
+        <div class="dish">培養皿水面（約一半）</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STAGE 5 -->
+  <section class="slide">
+    <div class="stage-watermark" style="color:var(--c-purple);">05</div>
+    <div class="stage-label">STAGE 05 · DISCOVERY</div>
+    <h2>觀察結果：解鎖顏色成分</h2>
+    <div class="tabs" id="colorTabs">
+      <button class="btn active" data-c="green">綠色</button>
+      <button class="btn" data-c="black">黑色</button>
+      <button class="btn" data-c="blue">藍色</button>
+      <button class="btn" data-c="brown">棕色</button>
+    </div>
+
+    <div class="panel active" id="p-green">
+      <h3 style="color:var(--c-green);">綠色 → 解鎖 3 種色素</h3>
+      <div class="loot-row"><span class="swatch" style="background:#38bdf8;"></span>藍色（較高）</div>
+      <div class="loot-row"><span class="swatch" style="background:#eab308;"></span>黃色</div>
+      <div class="loot-row"><span class="swatch" style="background:#22c55e;"></span>綠色</div>
+    </div>
+
+    <div class="panel" id="p-black">
+      <h3 style="color:var(--c-purple);">黑色 → 解鎖 4 種色素（最多）</h3>
+      <div class="loot-row"><span class="swatch" style="background:#38bdf8;"></span>藍色（較高）</div>
+      <div class="loot-row"><span class="swatch" style="background:#a855f7;"></span>紫色</div>
+      <div class="loot-row"><span class="swatch" style="background:#f97316;"></span>橘色</div>
+      <div class="loot-row"><span class="swatch" style="background:#1e293b;"></span>黑色</div>
+    </div>
+
+    <div class="panel" id="p-blue">
+      <h3 style="color:var(--c-blue);">藍色 → 單一成分</h3>
+      <div class="loot-row"><span class="swatch" style="background:#38bdf8;"></span>藍色（只有藍色，且位置最高一點點）</div>
+    </div>
+
+    <div class="panel" id="p-brown">
+      <h3 style="color:var(--c-orange);">棕色 → 解鎖 3 種色素</h3>
+      <div class="loot-row"><span class="swatch" style="background:#38bdf8;"></span>藍色（較高）</div>
+      <div class="loot-row"><span class="swatch" style="background:#f97316;"></span>橘色</div>
+      <div class="loot-row"><span class="swatch" style="background:#b45309;"></span>棕色</div>
+    </div>
+  </section>
+
+  <!-- STAGE 6 -->
+  <section class="slide">
+    <div class="stage-watermark" style="color:var(--c-orange);">06</div>
+    <div class="stage-label">STAGE 06 · SCIENCE SKILL</div>
+    <h2>破關原理：毛細現象與色層分析</h2>
+    <p class="lead">
+      把不同色素想成在濾紙賽道上跑步的小選手——水負責載它們前進，但每位選手喜歡「水」和「濾紙」的程度不一樣。
+    </p>
+    <div class="skill-grid">
+      <div class="skill-item">
+        <h3>SKILL 01 // 毛細現象</h3>
+        <p>濾紙內部有許多細小縫隙，水會順著這些縫隙自己往上升，同時把水溶性彩色筆的色素往上帶。</p>
+      </div>
+      <div class="skill-item">
+        <h3>SKILL 02 // 溶解度 × 吸附力</h3>
+        <p>對<strong>水溶解度高</strong>、較不黏濾紙的色素（例如這次的<strong style="color:var(--c-blue);">藍色</strong>）會跑得較快、較高；較容易黏在濾紙上的色素則停在下方。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- STAGE 7 -->
+  <section class="slide">
+    <div class="stage-watermark" style="color:var(--c-green);">07</div>
+    <div class="stage-label">STAGE 07 · MISSION CLEAR</div>
+    <h2>實驗總結與反思</h2>
+    <div class="divider"></div>
+    <p class="lead" style="color:var(--fg); margin-bottom:20px;">
+      1. 綠、黑、棕等彩色筆其實是由多種色素混合而成的，透過實驗可以被分解出來。
+    </p>
+    <p class="lead" style="color:var(--fg); margin-bottom:20px;">
+      2. 「<strong style="color:var(--c-green);">毛細現象</strong>」讓水往上爬，「<strong style="color:var(--c-blue);">色層分析</strong>」讓藍色跑得比其他顏色高一點點。
+    </p>
+    <p class="lead">
+      3. 下次挑戰：更精準控制水面高度，避免約五分之一的記號不小心碰到水，分層線條會更清楚！
+    </p>
+    <div class="stat-row">
+      <div>
+        <div class="stat-k" style="color:var(--c-yellow);">MISSION COMPLETE</div>
+        <div class="stat-v">謝謝大家聆聽，歡迎提問！</div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<nav class="nav-bar">
+  <div class="nav-counter">STAGE <strong id="cur">01</strong> / <span id="tot">07</span></div>
+  <div class="nav-actions">
+    <button class="btn btn-ghost" id="prev">← PREV</button>
+    <button class="btn" id="next">NEXT →</button>
+  </div>
+</nav>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const xpFill = document.getElementById('xpFill');
+  const curEl = document.getElementById('cur');
+  const totEl = document.getElementById('tot');
+  const hudStage = document.getElementById('hudStage');
+  let idx = 0;
+
+  totEl.textContent = String(slides.length).padStart(2, '0');
+
+  function go(n) {
+    idx = Math.max(0, Math.min(n, slides.length - 1));
+    slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+    const num = String(idx + 1).padStart(2, '0');
+    curEl.textContent = num;
+    hudStage.textContent = num;
+    xpFill.style.width = ((idx + 1) / slides.length) * 100 + '%';
+  }
+
+  document.getElementById('prev').onclick = () => go(idx - 1);
+  document.getElementById('next').onclick = () => go(idx + 1);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); go(idx + 1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go(idx - 1); }
+  });
+
+  // Slide 3 interactive quest log
+  const questData = [
+    { label: 'STEP 01 · 細節', title: '折成四等分並剪掉底部', desc: '先把濾紙折成四等分劃出四條賽道，並把底部剪平，讓濾紙可以穩穩立在培養皿中。' },
+    { label: 'STEP 02 · 細節', title: '等高標記綠、黑、藍、棕', desc: '分別用綠、黑、藍、棕四色水溶性彩色筆，畫在四等分下方且保持等高，確保起跑線相同。' },
+    { label: 'STEP 03 · 細節', title: '裝約一半的水並立著放入', desc: '在培養皿中裝入大約一半的水，再將畫好顏色的濾紙立著放進水中靜置觀察。' },
+    { label: 'LOG ! · 真實觀察', title: '約五分之一不小心碰到水', desc: '放入時有約五分之一的記號不小心碰到水。誠實紀錄操作誤差，是科學實驗非常重要的習慣！' }
+  ];
+  const questItems = document.querySelectorAll('#questList .quest-item');
+  questItems.forEach((row) => {
+    row.onclick = () => {
+      const i = Number(row.dataset.step);
+      questItems.forEach(r => r.classList.remove('active'));
+      row.classList.add('active');
+      document.getElementById('qLabel').textContent = questData[i].label;
+      document.getElementById('qTitle').textContent = questData[i].title;
+      document.getElementById('qDesc').textContent = questData[i].desc;
+    };
+  });
+
+  // Slide 4 simulator
+  const simConsole = document.getElementById('simConsole');
+  const simTag = simConsole.querySelector('.sim-tag');
+  document.getElementById('runSim').onclick = () => {
+    simConsole.classList.remove('running');
+    void simConsole.offsetWidth;
+    simConsole.classList.add('running');
+    simTag.textContent = 'SYS: ANALYZING...';
+  };
+  document.getElementById('resetSim').onclick = () => {
+    simConsole.classList.remove('running');
+    simTag.textContent = 'SYS: READY';
+  };
+
+  // Slide 5 color tabs
+  const tabs = document.querySelectorAll('#colorTabs .btn');
+  const panels = document.querySelectorAll('.panel');
+  tabs.forEach((t) => {
+    t.onclick = () => {
+      const c = t.dataset.c;
+      tabs.forEach(b => b.classList.remove('active'));
+      t.classList.add('active');
+      panels.forEach(p => p.classList.remove('active'));
+      document.getElementById('p-' + c).classList.add('active');
+    };
+  });
+</script>
+</body>
+</html>

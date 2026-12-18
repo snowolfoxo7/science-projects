@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>科學開外掛｜學生探究成果展</title>
+<style>
+:root{font-family:system-ui,-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;color:#233c43;background:#f4f6f5;font-size:17px;line-height:1.65}
+*{box-sizing:border-box}
+body{margin:0}
+a{color:#15585e}
+a:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid #956221;outline-offset:4px}
+.skip{position:absolute;left:1rem;top:-5rem;padding:.75rem;background:#fff;border:2px solid #15585e;z-index:2}
+.skip:focus{top:1rem}
+.wrap{max-width:1100px;margin:auto;padding:0 28px}
+header{background:#e2ebe7;border-bottom:1px solid #b9cdc5}
+.hero{padding:44px 0 38px;max-width:800px}
+.course{font-weight:650;letter-spacing:.07em;font-size:.88rem;color:#365c58;margin:0 0 10px}
+h1{font-size:clamp(1.9rem,5vw,3rem);line-height:1.2;margin:0 0 12px;letter-spacing:.02em;font-weight:760}
+.sub{font-size:1.06rem;max-width:65ch;margin:0 0 22px;color:#3d555b}
+.summary{display:flex;gap:12px;flex-wrap:wrap}
+.summary span{display:inline-flex;align-items:baseline;gap:7px;padding:7px 13px;border:1px solid #9fb8ad;background:#f9fcfa;border-radius:7px}
+.summary strong{font-size:1.23rem}
+main{padding:32px 0 48px}
+.toolbar{display:flex;align-items:flex-end;gap:12px;justify-content:space-between;margin:0 0 10px}
+.search{flex:1;max-width:480px}
+label{display:block;font-weight:700;margin:0 0 6px}
+.search-row{display:flex;gap:8px}
+input,button{font:inherit}
+input{min-width:0;width:100%;min-height:48px;background:#fff;border:1px solid #8aa5a0;border-radius:7px;padding:9px 12px;color:#233c43}
+button{min-height:48px;white-space:nowrap;border:1px solid #78938d;border-radius:7px;padding:8px 14px;background:#e3eeea;color:#254d49;font-weight:650;cursor:pointer}
+button:hover{background:#cbded6}
+.result{margin:8px 0 18px;color:#496067;font-size:.91rem}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}
+.work{background:#fff;border:1px solid #c6d4cf;border-radius:12px;padding:19px;display:flex;flex-direction:column;min-width:0}
+.work[hidden]{display:none}
+.work-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.code{font-size:1rem;font-weight:750;font-variant-numeric:tabular-nums;background:#e4efec;color:#26514d;padding:4px 10px;border-radius:6px}
+.kind{font-size:.84rem;color:#53686c}
+h2{font-size:1.18rem;line-height:1.5;margin:0 0 20px;font-weight:710;overflow-wrap:anywhere}
+.work-links{margin-top:auto;display:grid;gap:7px}
+.work-link{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:10px 13px;border-radius:7px;background:#e8f0ed;border:1px solid #b2c7bc;text-decoration:none;font-weight:650}
+.work-link:hover{background:#d3e4dc;text-decoration:underline}
+.work-link span:last-child{font-size:1.1rem}
+.empty{padding:24px;background:#fff;border:1px solid #c6d4cf;border-radius:8px}
+footer{border-top:1px solid #c6d4cf;padding:22px 0 35px;font-size:.9rem;color:#496067}
+footer p{margin:0}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{padding:0 20px}}
+@media(max-width:520px){.grid{grid-template-columns:1fr}.wrap{padding:0 16px}.hero{padding:28px 0 24px}.summary{gap:8px}.summary span{padding:5px 9px}.toolbar{display:block}.search{max-width:none}.work{padding:17px}.sub{font-size:1rem}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳至作品清單</a>
+<header><div class="wrap"><div class="hero">
+<p class="course">115 學年度第 1 學期｜自主學習課程</p>
+<h1>科學開外掛<br>學生探究成果展</h1>
+<p class="sub">紙層析與毛細現象：從實驗觀察、AI 協作，到科學原理與互動簡報。</p>
+<div class="summary"><span><strong>10</strong> 位學生</span><span><strong>13</strong> 份不同作品</span><span>2026 年 12 月 18 日</span></div>
+</div></div></header>
+<div class="wrap"><main id="main">
+<div class="toolbar"><div class="search"><label for="search">搜尋學生班級座號或作品主題</label><div class="search-row"><input id="search" type="search" placeholder="例如：70608、毛細現象" autocomplete="off"><button id="reset" type="button">清除</button></div></div></div>
+<p id="count" class="result" role="status" aria-live="polite">顯示 10 位學生、13 份作品。點選作品將在新分頁開啟。</p>
+<div class="grid" id="works">
+<article class="work" data-search="70326 703-26 濾紙實驗：分離混合物的科學 互動簡報" data-count="1"><div class="work-meta"><span class="code">70326</span><span class="kind">互動簡報</span></div><h2>濾紙實驗：分離混合物的科學</h2><div class="work-links"><a class="work-link" href="70326.html" target="_blank" rel="noopener noreferrer" aria-label="70326，互動簡報，開啟新分頁"><span>開啟作品</span><span aria-hidden="true">↗</span></a></div></article>
+<article class="work" data-search="70506 705-06 濾紙色層分析實驗｜復古科學手札簡報 復古手札簡報" data-count="1"><div class="work-meta"><span class="code">70506</span><span class="kind">復古手札簡報</span></div><h2>濾紙色層分析實驗｜復古科學手札簡報</h2><div class="work-links"><a class="work-link" href="70506.html" target="_blank" rel="noopener noreferrer" aria-label="70506，復古手札簡報，開啟新分頁"><span>開啟作品</span><span aria-hidden="true">↗</span></a></div></article>
+<article class="work" data-search="70521 705-21 色層分析實驗｜水性彩色筆的色彩分離 科學原理探究" data-count="1"><div class="work-meta"><span class="code">70521</span><span class="kind">科學原理探究</span></div><h2>色層分析實驗｜水性彩色筆的色彩分離</h2><div class="work-links"><a class="work-link" href="70521.html" target="_blank" rel="noopener noreferrer" aria-label="70521，科學原理探究，開啟新分頁"><span>開啟作品</span><span aria-hidden="true">↗</span></a></div></article>
+<article class="work" data-search="70608 706-08 色彩的祕密旅行｜紙層析與毛細現象實驗 版本 A 色彩的祕密旅行｜紙層析與毛細現象實驗 版本 B：簡報 色彩的祕密旅行｜紙層析與毛細現象實驗 版本 C：不同風格" data-count="3"><div class="work-meta"><span class="code">70608</span><span class="kind">共 3 個版本</span></div><h2>色彩的祕密旅行｜紙層析與毛細現象實驗</h2><div class="work-links"><a class="work-link" href="70608-a.html" target="_blank" rel="noopener noreferrer" aria-label="70608，版本 A，開啟新分頁"><span>版本 A</span><span aria-hidden="true">↗</span></a><a class="work-link" href="70608-b.html" target="_blank" rel="noopener noreferrer" aria-label="70608，版本 B：簡報，開啟新分頁"><span>版本 B：簡報</span><span aria-hidden="true">↗</span></a><a class="work-link" href="70608-c.html" target="_blank" rel="noopener noreferrer" aria-label="70608，版本 C：不同風格，開啟新分頁"><span>版本 C：不同風格</span><span aria-hidden="true">↗</span></a></div></article>
+<article class="work" data-search="70727 707-27 濾紙實驗｜互動闖關簡報 互動闖關" data-count="1"><div class="work-meta"><span class="code">70727</span><span class="kind">互動闖關</span></div><h2>濾紙實驗｜互動闖關簡報</h2><div class="work-links"><a class="work-link" href="70727.html" target="_blank" rel="noopener noreferrer" aria-label="70727，互動闖關，開啟新分頁"><span>開啟作品</span><span aria-hidden="true">↗</span></a></div></article>
+<article class="work" data-search="71004 710-04 毛細現象：色層分析實驗互動手札 互動實驗手札" data-count="1"><div class="work-meta"><span class="code">71004</span><span class="kind">互動實驗手札</span></div><h2>毛細現象：色層分析實驗互動手札</h2><div class="work-links"><a class="work-link" href="71004.html" target="_blank" rel="noopener noreferrer" aria-label="71004，互動實驗手札，開啟新分頁"><span>開啟作品</span><span aria-hidden="true">↗</span></a></div></article>
+<article class="work" data-search="71321 713-21 濾紙色層分析與毛細現象｜科學探究報告 科學探究報告" data-count="1"><div class="work-meta"><span class="code">71321</span><span class="kind">科學探究報告</span></div><h2>濾紙色層分析與毛細現象｜科學探究報告</h2><div class="work-links"><a class="work-link" href="71321.html" target="_blank" rel="noopener noreferrer" aria-label="71321，科學探究報告，開啟新分頁"><span>開啟作品</span><span aria-hidden="true">↗</span></a></div></article>
+<article class="work" data-search="71431 714-31 濾紙毛細現象實驗｜冷冽極光編輯版簡報 冷冽極光風格" data-count="1"><div class="work-meta"><span class="code">71431</span><span class="kind">冷冽極光風格</span></div><h2>濾紙毛細現象實驗｜冷冽極光編輯版簡報</h2><div class="work-links"><a class="work-link" href="71431.html" target="_blank" rel="noopener noreferrer" aria-label="71431，冷冽極光風格，開啟新分頁"><span>開啟作品</span><span aria-hidden="true">↗</span></a></div></article>
+<article class="work" data-search="71524 715-24 濾紙色層分析｜科學任務檔案 版本 A 濾紙色層分析｜科學任務檔案 版本 3.0" data-count="2"><div class="work-meta"><span class="code">71524</span><span class="kind">共 2 個版本</span></div><h2>濾紙色層分析｜科學任務檔案</h2><div class="work-links"><a class="work-link" href="71524-a.html" target="_blank" rel="noopener noreferrer" aria-label="71524，版本 A，開啟新分頁"><span>版本 A</span><span aria-hidden="true">↗</span></a><a class="work-link" href="71524-v3.html" target="_blank" rel="noopener noreferrer" aria-label="71524，版本 3.0，開啟新分頁"><span>版本 3.0</span><span aria-hidden="true">↗</span></a></div></article>
+<article class="work" data-search="71526 715-26 水性彩色筆紙色層分析實驗 實驗成果簡報" data-count="1"><div class="work-meta"><span class="code">71526</span><span class="kind">實驗成果簡報</span></div><h2>水性彩色筆紙色層分析實驗</h2><div class="work-links"><a class="work-link" href="71526.html" target="_blank" rel="noopener noreferrer" aria-label="71526，實驗成果簡報，開啟新分頁"><span>開啟作品</span><span aria-hidden="true">↗</span></a></div></article>
+</div>
+<p id="empty" class="empty" hidden>沒有符合條件的作品。請試試其他班級座號或關鍵字。</p>
+</main></div>
+<footer><div class="wrap"><p>作品保留學生原有的設計與互動方式。部分作品使用網路字型或樣式，建議在有網路的環境中瀏覽。</p></div></footer>
+<script>
+const field=document.getElementById("search"), reset=document.getElementById("reset"), cards=[...document.querySelectorAll(".work")], count=document.getElementById("count"), empty=document.getElementById("empty");
+function filter(){
+ const query=field.value.trim().toLowerCase();let students=0,works=0;
+ for(const card of cards){const match=card.dataset.search.toLowerCase().includes(query);card.hidden=!match;if(match){students++;works+=Number(card.dataset.count)}}
+ count.textContent="顯示 "+students+" 位學生、"+works+" 份作品。點選作品將在新分頁開啟。";
+ empty.hidden=students!==0;
+}
+field.addEventListener("input",filter);reset.addEventListener("click",()=>{field.value="";filter();field.focus()});
+</script>
+</body>
+</html>
